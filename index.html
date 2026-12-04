@@ -1,0 +1,1689 @@
+<!doctype html>
+<html lang="my">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>မွေးနေ့လက်ဆောင် ဖန်တီးရန်</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Noto+Sans+Myanmar:wght@400;500;700&family=Noto+Serif+Myanmar:wght@600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        --paper: #F8F1DE;
+        --paper-ink: #33261A;
+      }
+      /* Editor — warm paper, like writing a letter at a wooden desk */
+      #editor {
+        --night: #F4EDDC;
+        --night-2: #FBF6E8;
+        --panel: #FFFDF4;
+        --panel-2: #F8F1DE;
+        --ink: #2C2015;
+        --ink-soft: #7D6C54;
+        --gold: #A87C1F;
+        --gold-bright: #8C5F14;
+        --gold-dim: #C2A355;
+        --accent: #9E2B25;
+        --accent-bright: #B23A2E;
+        --accent-ink: #FFF6E8;
+        --line: #DFD2B2;
+        --danger: #B3261E;
+        --danger-bg: #F9E8DF;
+        --ok: #2E6B34;
+        --ok-bg: #E9F1DC;
+        --warn-bg: #F7EBC6;
+        --warn-ink: #77590E;
+        --shadow: 0 12px 28px rgba(90, 62, 18, .13);
+        --radius: 10px;
+        color-scheme: light;
+        color: var(--ink);
+      }
+      /* View — a warm dark room lit by candlelight */
+      #view {
+        --night: #150E07;
+        --night-2: #201306;
+        --panel: #241708;
+        --panel-2: #2E1D0B;
+        --ink: #F4EAD3;
+        --ink-soft: #BFA87F;
+        --gold: #E9B44C;
+        --gold-bright: #F6CE6B;
+        --gold-dim: #8A6A2F;
+        --accent: #E9B44C;
+        --accent-bright: #F6CE6B;
+        --accent-ink: #2A1A02;
+        --line: #57401F;
+        --danger: #F0A294;
+        --danger-bg: #3D2320;
+        --ok: #A9D89E;
+        --ok-bg: #22331A;
+        --warn-bg: #3A2E12;
+        --warn-ink: #F6CE6B;
+        --trail-bg: rgba(21, 14, 7, .95);
+        --shadow: 0 18px 40px rgba(0, 0, 0, .5);
+        --radius: 12px;
+        color-scheme: dark;
+        color: var(--ink);
+        background:
+          radial-gradient(90% 480px at 50% -80px, rgba(233, 180, 76, .13), rgba(233, 180, 76, 0) 70%),
+          var(--night);
+        min-height: 100vh;
+      }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: #F4EDDC;
+        color: #2C2015;
+        font-family: "Noto Sans Myanmar", "Inter", sans-serif;
+        font-size: 16px;
+        line-height: 1.65;
+      }
+      .display { font-family: "DM Serif Display", "Noto Serif Myanmar", serif; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 72px; }
+      .hidden { display: none !important; }
+      button { font: inherit; }
+      .btn {
+        min-height: 48px; cursor: pointer; border-radius: 10px; border: 1px solid var(--line);
+        background: var(--panel-2); color: var(--ink); padding: 10px 20px;
+        display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+        text-decoration: none; font-weight: 500; transition: background .15s ease, transform .1s ease;
+      }
+      .btn:active { transform: scale(.98); }
+      .btn.gold { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+      .btn.big { width: 100%; padding: 14px 20px; font-size: 1.05rem; }
+      .btn.small { min-height: 40px; padding: 6px 14px; font-size: .9rem; }
+      .btn.ghost { background: transparent; }
+      .btn.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+      .btn[disabled] { opacity: .55; cursor: wait; }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+      input[type="text"], input[type="date"], textarea, select {
+        width: 100%; font: inherit; color: var(--ink);
+        background: var(--night-2); border: 1px solid var(--line);
+        border-radius: 10px; padding: 12px 14px; min-height: 48px;
+      }
+      textarea { min-height: 120px; resize: vertical; line-height: 1.8; }
+      input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .status { border-radius: 10px; padding: 12px 14px; margin-top: 16px; font-size: .94rem; display: none; }
+      .status.show { display: block; }
+      .status.err { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
+      .status.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
+      .status.warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--gold-dim); }
+      .status.info { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+      .note { color: var(--ink-soft); font-size: .88rem; margin-top: 12px; }
+
+      /* ---------- Editor ---------- */
+      .ed-head { padding: 30px 4px 4px; }
+      .ed-head .rule { width: 54px; height: 3px; background: var(--accent); margin-bottom: 16px; }
+      .ed-head h1 { font-family: "DM Serif Display", "Noto Serif Myanmar", serif; font-size: 1.9rem; margin: 0 0 8px; font-weight: 700; line-height: 1.35; }
+      .ed-head p { color: var(--ink-soft); margin: 0; max-width: 36em; font-size: .96rem; }
+
+      .path-map {
+        margin-top: 24px; background: var(--panel); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+      }
+      .path-map h2 { font-family: "DM Serif Display", "Noto Serif Myanmar", serif; font-size: 1.05rem; margin: 0 0 6px; color: var(--accent); font-weight: 700; }
+      .path-map p { margin: 0 0 14px; color: var(--ink-soft); font-size: .88rem; }
+      .stations { display: flex; flex-direction: column; gap: 0; }
+      .station {
+        display: flex; align-items: center; gap: 12px; padding: 9px 6px; cursor: pointer;
+        border-radius: 8px; background: none; border: 0; color: var(--ink); text-align: left; width: 100%;
+      }
+      .station:hover { background: var(--panel-2); }
+      .station .dot {
+        flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--gold-dim);
+        display: flex; align-items: center; justify-content: center; color: var(--gold-bright);
+        font-family: "DM Serif Display", serif; font-weight: 700; font-size: .9rem; background: var(--night-2);
+      }
+      .station .s-name { font-weight: 500; }
+      .station .s-sub { color: var(--ink-soft); font-size: .82rem; display: block; }
+      .station-line { width: 0; height: 12px; border-left: 2px dotted var(--gold-dim); margin-left: 20px; opacity: .7; }
+
+      .card {
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+        padding: 20px 18px; margin-top: 18px; scroll-margin-top: 16px;
+      }
+      .card h2 { font-family: "DM Serif Display", "Noto Serif Myanmar", serif; font-size: 1.2rem; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+      .card h2 .num {
+        flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+        display: inline-flex; align-items: center; justify-content: center; font-family: "DM Serif Display", serif;
+        font-weight: 700; font-size: .95rem;
+      }
+      .card h2 svg { flex: none; color: var(--accent); }
+      .card .hint { color: var(--ink-soft); font-size: .9rem; margin: 0 0 14px; }
+      label.field { display: block; margin-top: 12px; }
+      label.field > span { display: block; font-size: .92rem; font-weight: 500; margin-bottom: 6px; }
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+      .wish-row { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--night-2); margin-top: 10px; }
+      .wish-row textarea { min-height: 74px; }
+      .wish-row .row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+      .wish-row .row-top b { font-size: .9rem; }
+
+      .drop {
+        border: 1.5px dashed var(--gold-dim); border-radius: 12px; padding: 24px 14px;
+        text-align: center; color: var(--ink-soft); cursor: pointer; background: var(--night-2);
+      }
+      .drop p { margin: 8px 0 0; font-size: .93rem; }
+      .photo-item { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--night-2); margin-top: 12px; }
+      .photo-item img { width: 100%; height: 170px; object-fit: cover; display: block; }
+      .photo-item .p-body { padding: 10px 12px 12px; }
+      .photo-item input[type="text"] { background: var(--panel); }
+      .photo-item .p-bar { display: flex; gap: 8px; margin-top: 10px; }
+      .photo-item .p-bar .btn { flex: 1; }
+
+      .music-opt {
+        display: flex; align-items: center; gap: 12px; border: 1px solid var(--line);
+        border-radius: 10px; padding: 12px 14px; margin-top: 10px; cursor: pointer; background: var(--night-2);
+      }
+      .music-opt input { width: 20px; height: 20px; accent-color: var(--gold); flex: none; }
+      .music-opt .m-name { font-weight: 600; }
+      .music-opt .m-sub { color: var(--ink-soft); font-size: .85rem; }
+      .music-opt .play { margin-left: auto; flex: none; }
+
+      .link-box { display: none; }
+      .link-box.show { display: block; }
+      .link-flex { display: flex; gap: 8px; flex-wrap: wrap; }
+      .link-flex input { flex: 1; min-width: 200px; font-size: .85rem; }
+      .qr-wrap { display: flex; gap: 18px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+      .qr-box { background: var(--paper); padding: 12px; border-radius: 10px; line-height: 0; }
+      .qr-box img, .qr-box canvas { width: 168px !important; height: 168px !important; }
+      .actions { margin-top: 22px; display: flex; gap: 12px; flex-wrap: wrap; }
+      .actions .btn { flex: 1; min-width: 150px; padding: 14px 16px; font-size: 1rem; }
+
+      .reply-item { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 10px; background: var(--night-2); }
+      .reply-item .r-kind { color: var(--gold-bright); font-size: .82rem; font-weight: 600; }
+      .reply-item .r-text { white-space: pre-wrap; margin: 4px 0 0; line-height: 1.8; }
+      .reply-item .r-date { color: var(--ink-soft); font-size: .8rem; margin-top: 6px; }
+
+      /* ---------- View / journey ---------- */
+      .preview-bar {
+        position: sticky; top: 0; z-index: 50; background: var(--accent); color: var(--accent-ink);
+        padding: 10px 16px; display: flex; align-items: center; gap: 12px; justify-content: space-between;
+        font-size: .92rem; font-weight: 600;
+      }
+      .preview-bar .btn { background: transparent; color: var(--accent-ink); border-color: var(--accent-ink); min-height: 40px; }
+      .trail {
+        position: sticky; top: 0; z-index: 40; background: var(--trail-bg);
+        border-bottom: 1px solid var(--line);
+        padding: 12px 16px 10px; display: flex; align-items: flex-start; justify-content: center; gap: 0;
+      }
+      .trail .t-step { display: flex; flex-direction: column; align-items: center; width: 44px; flex: none; }
+      .trail .t-dot {
+        width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--gold-dim);
+        background: var(--night-2); transition: all .5s ease;
+      }
+      .trail .t-step.lit .t-dot { background: var(--gold); border-color: var(--gold-bright); box-shadow: 0 0 14px 3px rgba(233, 180, 76, .55); }
+      .trail .t-lab { font-size: .62rem; color: var(--ink-soft); margin-top: 5px; text-align: center; line-height: 1.3; }
+      .trail .t-step.lit .t-lab { color: var(--gold-bright); }
+      .trail .t-link { flex: 1; height: 2px; background: var(--gold-dim); opacity: .45; margin-top: 7px; min-width: 8px; }
+      @media (max-width: 480px) { .trail .t-step { width: 36px; } .trail .t-lab { font-size: .56rem; } }
+
+      .step { padding: 34px 0 10px; animation: stepIn .6s ease both; }
+      @keyframes stepIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .step { animation: none; } }
+      .step-head { margin-bottom: 8px; }
+      .step-head h2 { font-family: "DM Serif Display", "Noto Serif Myanmar", serif; font-size: 1.5rem; margin: 0 0 6px; font-weight: 700; line-height: 1.4; }
+      .step-head p { color: var(--ink-soft); margin: 0; max-width: 34em; }
+      .step-head .gold { color: var(--gold-bright); }
+
+      /* star gate — her star hides among the others */
+      .starfield {
+        position: relative; height: 58vh; min-height: 360px; border-radius: var(--radius);
+        background: radial-gradient(120% 100% at 50% 0%, #2A1B0E 0%, #180D04 62%, #100802 100%);
+        border: 1px solid var(--line); overflow: hidden; margin-top: 16px;
+      }
+      .starfield .star { position: absolute; border-radius: 50%; background: #EFE6CC; pointer-events: none; }
+      .decoy-star {
+        position: absolute; background: none; border: 0; cursor: pointer; padding: 11px;
+        transform: translate(-50%, -50%); z-index: 2;
+      }
+      .decoy-star svg { display: block; }
+      .decoy-star.spent { cursor: default; }
+      .big-star {
+        position: absolute; background: none; border: 0; cursor: pointer; padding: 14px;
+        transform: translate(-50%, -50%); z-index: 3;
+      }
+      .big-star svg { display: block; animation: twinkle 4.5s ease-in-out infinite; }
+      @keyframes twinkle { 0%, 100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.08); opacity: 1; } }
+      .big-star.hint-pulse svg { animation: hintPulse 1.5s ease-in-out infinite; }
+      @keyframes hintPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+      .big-star.found svg { animation: foundBurst .65s ease both; filter: drop-shadow(0 0 22px rgba(246, 206, 107, .95)); }
+      @keyframes foundBurst { from { transform: scale(1) rotate(0deg); } to { transform: scale(1.9) rotate(20deg); } }
+      @media (prefers-reduced-motion: reduce) { .big-star svg, .big-star.hint-pulse svg { animation: none; } .big-star.found svg { animation: none; transform: scale(1.4); } }
+      .star-hint { min-height: 1.7em; color: var(--gold-bright); margin-top: 12px; }
+
+      /* unwrap */
+      .unwrap-stage { position: relative; max-width: 320px; margin: 18px auto 0; }
+      .unwrap-stage svg.box { width: 100%; height: auto; display: block; }
+      .wrap-cover {
+        position: absolute; inset: 0; border-radius: 12px;
+        background: linear-gradient(160deg, #A83A2C 0%, #8C2B21 78%);
+        border: 2px solid #E3B34E; display: flex; align-items: center; justify-content: center;
+        flex-direction: column; gap: 8px; color: #FFEFC4; touch-action: none; cursor: pointer;
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; text-align: center; padding: 16px;
+      }
+      #hold-pct { font-family: "DM Serif Display", serif; font-size: 1.3rem; min-height: 1.5em; line-height: 1.2; }
+      .hold-bar { height: 14px; border-radius: 7px; background: var(--night-2); border: 1px solid var(--line); overflow: hidden; margin-top: 16px; }
+      .hold-bar .fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+
+      /* cake */
+      .cake-wrap { text-align: center; margin-top: 8px; }
+      .cake-svg { width: 320px; max-width: 86vw; height: auto; }
+      .candle { cursor: pointer; }
+      .candle .flame-g { transform-box: fill-box; transform-origin: 50% 100%; transition: opacity .25s ease; animation: flick 1.1s ease-in-out infinite alternate; }
+      .candle.out .flame-g { opacity: 0; animation: none; }
+      .candle .smoke { opacity: 0; }
+      .candle.out .smoke { animation: smokeUp 1.6s ease-out both; }
+      @keyframes flick { from { opacity: .85; transform: scaleY(.96); } to { opacity: 1; transform: scaleY(1.04); } }
+      @keyframes smokeUp { 0% { opacity: 0; transform: translateY(0); } 25% { opacity: .6; } 100% { opacity: 0; transform: translateY(-12px); } }
+      @media (prefers-reduced-motion: reduce) { .candle .flame-g { animation: none; } .candle.out .smoke { animation: none; opacity: .4; } }
+      .cake-msg { min-height: 1.7em; color: var(--gold-bright); margin-top: 8px; }
+      .blow-meter { max-width: 320px; margin: 12px auto 0; display: none; }
+      .blow-meter.show { display: block; }
+      .blow-meter .track { height: 12px; border-radius: 6px; background: var(--night-2); border: 1px solid var(--line); overflow: hidden; }
+      .blow-meter .fill { height: 100%; width: 0%; background: var(--gold); }
+      .blow-meter .lab { font-size: .82rem; color: var(--ink-soft); margin-top: 6px; }
+
+      /* wish */
+      .wish-box textarea { background: var(--night-2); }
+      .fly-star { position: fixed; z-index: 80; pointer-events: none; color: var(--gold-bright); filter: drop-shadow(0 0 12px rgba(240,197,105,.9)); }
+
+      /* lantern path */
+      .lantern-stage { margin-top: 16px; }
+      .lantern-frame {
+        border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+        background: #000; box-shadow: var(--shadow); position: relative;
+      }
+      .lantern-frame img { width: 100%; max-height: 62vh; object-fit: contain; display: block; background: #000; }
+      .lantern-cap {
+        display: flex; gap: 12px; align-items: flex-start; margin-top: 14px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+      }
+      .lantern-cap svg { flex: none; color: var(--gold); margin-top: 2px; }
+      .lantern-cap p { margin: 0; line-height: 1.8; }
+      .lantern-cap .no-cap { color: var(--ink-soft); }
+      .lantern-nav { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+      .lantern-nav .btn { flex: 1; }
+      .lantern-count { color: var(--ink-soft); font-size: .9rem; white-space: nowrap; }
+
+      /* sealed letter */
+      .letter-paper {
+        position: relative; background: var(--paper); color: var(--paper-ink); border-radius: 8px;
+        padding: 30px 24px; margin-top: 16px; box-shadow: var(--shadow); min-height: 220px;
+      }
+      .letter-paper .l-text { white-space: pre-wrap; line-height: 2; font-size: 1.03rem; }
+      .letter-paper .l-for { font-family: "DM Serif Display", "Noto Serif Myanmar", serif; font-weight: 700; margin-bottom: 12px; }
+      .seal-cover {
+        position: absolute; inset: 0; border-radius: 8px; background: var(--paper);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        transition: opacity .7s ease; z-index: 2; text-align: center; padding: 20px;
+      }
+      .seal-cover.broken { opacity: 0; pointer-events: none; }
+      .seal-btn { background: none; border: 0; cursor: pointer; padding: 6px; }
+      .seal-btn svg { display: block; filter: drop-shadow(0 6px 14px rgba(0,0,0,.35)); transition: transform .3s ease; }
+      .seal-btn:hover svg { transform: scale(1.05); }
+      .seal-cover p { color: #6B5B33; margin: 0; font-size: .92rem; }
+
+      /* finale */
+      .finale { text-align: center; }
+      .tree-svg { width: 300px; max-width: 80vw; height: auto; margin: 6px auto 0; display: block; }
+      .tree-svg .tl { fill: #2A4A3C; transition: fill .4s ease; }
+      .tree-svg .tl.lit { fill: var(--gold-bright); filter: drop-shadow(0 0 6px rgba(240, 197, 105, .9)); }
+      .tree-svg .t-star { fill: #2A4A3C; transition: fill .4s ease; }
+      .tree-svg .t-star.lit { fill: var(--gold-bright); filter: drop-shadow(0 0 14px rgba(240, 197, 105, 1)); }
+      .finale-name {
+        font-family: "DM Serif Display", "Noto Serif Myanmar", serif; font-weight: 700; font-size: 2rem;
+        color: var(--gold-bright); margin: 14px 0 2px; line-height: 1.35;
+        text-shadow: 0 0 22px rgba(233, 180, 76, .55);
+      }
+      .finale-sub { color: var(--ink-soft); margin: 0; }
+      .count { display: flex; gap: 10px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+      .count .cell { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 70px; padding: 10px 6px 8px; text-align: center; }
+      .count .num { font-family: "DM Serif Display", serif; font-size: 1.8rem; font-weight: 700; line-height: 1.1; color: var(--gold-bright); }
+      .count .lab { font-size: .8rem; color: var(--ink-soft); }
+      .count-done { text-align: center; font-size: 1.15rem; color: var(--gold-bright); margin-top: 22px; font-weight: 600; }
+
+      /* wish cards from friends (editor wishes shown in finale area of view) */
+      .wish-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-top: 14px; }
+      .wish-card .w-text { white-space: pre-wrap; line-height: 1.9; margin: 0; }
+      .wish-card .w-from { color: var(--gold-bright); margin: 10px 0 0; font-size: .92rem; text-align: right; }
+
+      .music-fab {
+        position: fixed; right: 16px; bottom: 16px; z-index: 60;
+        width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--gold);
+        background: var(--panel-2); color: var(--gold-bright); cursor: pointer;
+        display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(0,0,0,.45);
+      }
+      .music-fab.playing { background: var(--gold); color: var(--accent-ink); }
+      .center-msg { text-align: center; padding: 70px 16px; }
+      .center-msg h2 { font-family: "DM Serif Display", "Noto Serif Myanmar", serif; }
+      .center-msg p { color: var(--ink-soft); }
+      .spinner { width: 38px; height: 38px; border-radius: 50%; margin: 0 auto 16px; border: 3px solid var(--line); border-top-color: var(--gold); animation: spin 1s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .view-foot { text-align: center; color: var(--ink-soft); font-size: .85rem; margin-top: 48px; }
+    </style>
+  </head>
+  <body>
+
+    <!-- ======================= EDITOR MODE ======================= -->
+    <div id="editor" class="hidden">
+      <div class="wrap">
+        <header class="ed-head">
+          <div class="rule"></div>
+          <h1>မွေးနေ့လက်ဆောင် လုပ်ရန်</h1>
+          <p>အောက်က အဆင့်လေးတွေ တစ်ဆင့်ချင်း ဖြည့်သွား။ ပြီးရင် link ထုတ်ပြီး မွေးနေ့ရှင်ဆီ ပို့လိုက်ရုံပဲ။ သူ ဖွင့်လိုက်ရင် မှောင်နေတဲ့ Christmas ညထဲမှာ မီးတွေ တစ်ဆင့်ချင်း ထွန်းသွားရတဲ့ ခရီးလေး ပေါ်လာမယ်။</p>
+        </header>
+
+        <div class="path-map">
+          <h2>ခရီးလမ်းကြောင်း</h2>
+          <p>မွေးနေ့ရှင် လျှောက်ရမယ့် လမ်းက ဒီလိုပါ။ အဆင့်တစ်ခုကို နှိပ်ရင် အဲ့အပိုင်းဆီ တန်းရောက်မယ်။</p>
+          <div class="stations" id="stations"></div>
+        </div>
+
+        <section class="card" id="card-name">
+          <h2><span class="num">1</span>မွေးနေ့ရှင်</h2>
+          <p class="hint">လက်ဆောင် ရမယ့်သူရဲ့ နာမည်နဲ့ မွေးနေ့။ နာမည်က နောက်ဆုံးမှာ မီးရောင်နဲ့ ပေါ်လာမှာ။</p>
+          <div class="grid-2">
+            <label class="field"><span>နာမည်</span>
+              <input type="text" id="f-name" value="Pyae Phyo Nyein" maxlength="80" />
+            </label>
+            <label class="field"><span>မွေးနေ့</span>
+              <input type="date" id="f-date" value="2026-12-15" />
+            </label>
+          </div>
+        </section>
+
+        <section class="card" id="card-letter">
+          <h2><span class="num">2</span>နောက်ဆုံးစာ</h2>
+          <p class="hint">ဒီစာက ခရီးအဆုံးမှာမှ ပေါ်မှာ။ ဖယောင်းတံဆိပ် ခတ်ထားတဲ့ စာရွက်ထဲမှာ ထည့်ပေးထားတယ် — သူ တံဆိပ်ခွာပြီး ဖတ်ရမှာ။ ကိုယ့်စကားနဲ့ ကိုယ်ရေးတာ အကောင်းဆုံးပဲ။</p>
+          <textarea id="f-letter" placeholder="ဒီမှာ ရေးပါ…"></textarea>
+        </section>
+
+        <section class="card" id="card-wishes">
+          <h2><span class="num">3</span>ဆုတောင်းစကားတွေ</h2>
+          <p class="hint">သူငယ်ချင်းတွေ၊ မိသားစုတွေ ပေးချင်တဲ့ ဆုတောင်းတွေ ရှိရင် ဒီမှာ တစ်ခုချင်း ထည့်ထား။ မရှိလည်း ကျော်သွားလို့ ရတယ်။</p>
+          <div id="wish-list"></div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btn-add-wish">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+              ဆုတောင်း ထပ်ထည့်ရန်
+            </button>
+          </div>
+        </section>
+
+        <section class="card" id="card-photos">
+          <h2><span class="num">4</span>ဓာတ်ပုံတွေ</h2>
+          <p class="hint">အများဆုံး ၆ ပုံ။ ပုံတွေက မီးအိမ်လမ်းလေးထဲမှာ တစ်ပုံချင်း ပေါ်လာမှာ။ ပုံတစ်ပုံစီမှာ စာတစ်ကြောင်း ရေးပေးလို့ ရတယ် — သူ ဖတ်ပြီး ပြုံးမှာ။ ပုံတွေကို အလိုလို အရွယ်ချုံ့ပေးတယ်။</p>
+          <div class="drop" id="drop" role="button" tabindex="0" aria-label="ဓာတ်ပုံ ရွေးရန်">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--gold)"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 20h16"/></svg>
+            <p>နှိပ်ပြီး ဓာတ်ပုံ ရွေးပါ (ကျန် <span id="photo-left">၆</span> ပုံ တင်နိုင်ပါသေးတယ်)</p>
+          </div>
+          <input type="file" id="f-files" accept="image/*" multiple class="hidden" />
+          <div id="thumbs"></div>
+        </section>
+
+        <section class="card" id="card-music">
+          <h2><span class="num">5</span>သီချင်း</h2>
+          <p class="hint">ခရီးတစ်လျှောက် နောက်ခံ တီးပေးမယ့် တေးသွား။ အရင် နားထောင်ကြည့်လို့ ရတယ်။</p>
+          <div id="music-list"></div>
+        </section>
+
+        <div class="status" id="status" role="status"></div>
+
+        <section class="card link-box" id="link-box">
+          <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg>Link ရပါပြီ</h2>
+          <p class="hint">ဒီ link ကို copy ယူပြီး မွေးနေ့ရှင်ဆီ ပို့ပေးပါ။ QR code ကို scan ဖတ်ပြီးလည်း ဖွင့်လို့ ရတယ်။</p>
+          <div class="link-flex">
+            <input type="text" id="share-link" readonly />
+            <button type="button" class="btn gold" id="btn-copy">Copy ယူရန်</button>
+            <a class="btn" id="btn-open-link" href="#" target="_blank" rel="noopener">ဖွင့်ကြည့်ရန်</a>
+          </div>
+          <div class="qr-wrap">
+            <div class="qr-box" id="qr-box"></div>
+            <p class="note" style="margin:0;max-width:22em">ဖုန်းကင်မရာနဲ့ ဒီ QR ကို ဖတ်လိုက်ရင် link တန်းပွင့်မယ်။ ပုံကို save ပြီး ပို့ပေးလို့လည်း ရတယ်။</p>
+          </div>
+          <p class="note">တစ်ခုတော့ သိထားပါ — link ထုတ်ပြီးမှ စာ ဒါမှမဟုတ် ပုံ ပြင်ချင်ရင် ဒီမှာပဲ ပြန်ပြင်ပြီး link အသစ် ပြန်ထုတ်ရမယ်။ အဟောင်း link က အဟောင်းအတိုင်းပဲ ဆက်ရှိနေမယ်၊ အသစ်နဲ့ အစားထိုး မရဘူး။</p>
+        </section>
+
+        <div class="actions">
+          <button type="button" class="btn" id="btn-preview">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            အကြိုကြည့်ရန်
+          </button>
+          <button type="button" class="btn gold" id="btn-generate">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            Link ထုတ်ရန်
+          </button>
+        </div>
+        <p class="note" style="text-align:center">Link ထုတ်ဖို့ အင်တာနက် လိုတယ်။ ပုံတွေ တင်နေတုန်း ခဏ စောင့်ပေးပါ။</p>
+
+        <section class="card" id="card-replies">
+          <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>ပြန်စာတွေ ကြည့်ရန်</h2>
+          <p class="hint">မွေးနေ့ရှင်က သူ့ဆုတောင်းနဲ့ ပြန်စကားတွေကို link ထဲမှာပဲ ပြန်ရေးပေးလိမ့်မယ်။ ကိုယ် ထုတ်ပေးခဲ့တဲ့ link ကို ဒီမှာ ထည့်ပြီး ကြည့်လို့ ရတယ်။</p>
+          <label class="field"><span>ကိုယ့် gift link (ဒါမှမဟုတ် link နောက်က id)</span>
+            <input type="text" id="f-reply-id" placeholder="https://…?gift=xxxx ဒါမှမဟုတ် id သက်သက်" />
+          </label>
+          <div class="btn-row">
+            <button type="button" class="btn gold" id="btn-load-replies">ပြန်စာတွေ ကြည့်ရန်</button>
+          </div>
+          <div class="status" id="replies-status" role="status"></div>
+          <div id="replies-list"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ======================= VIEW MODE ======================= -->
+    <div id="view" class="hidden">
+      <div class="preview-bar hidden" id="preview-bar">
+        <span>အကြိုကြည့်နေတာ — မွေးနေ့ရှင် မြင်ရမယ့် ပုံစံပဲ</span>
+        <button type="button" class="btn small" id="btn-exit-preview">ပြန်ပြင်ရန်</button>
+      </div>
+
+      <div id="view-loading" class="center-msg hidden">
+        <div class="spinner"></div>
+        <p>လက်ဆောင် ဖွင့်နေပါတယ်…</p>
+      </div>
+
+      <div id="view-error" class="center-msg hidden">
+        <h2>လက်ဆောင်ကို ဖွင့်လို့ မရပါ</h2>
+        <p id="view-error-text">အင်တာနက် ချိတ်ဆက်မှု ပြဿနာ ဖြစ်နိုင်ပါတယ်။</p>
+        <button type="button" class="btn gold" id="btn-retry">ပြန်ကြိုးစားရန်</button>
+      </div>
+
+      <div id="view-content" class="hidden">
+        <div class="trail" id="trail"></div>
+        <div class="wrap" style="padding-top:8px">
+
+          <!-- Step 1: star gate -->
+          <section class="step" id="step-star">
+            <div class="step-head">
+              <h2><span id="v-for">မင်းအတွက်</span> ညတစ်ည</h2>
+              <p>ဒီည ကောင်းကင်မှာ ကြယ်တွေ အများကြီးပဲ။ အဲ့ထဲမှာ မင်းအတွက် ကြယ်တစ်လုံး ပုန်းနေတယ် — တခြားကြယ်တွေနဲ့ ခပ်ဆင်ဆင်ပဲ။ သေချာရှာပြီး နှိပ်ကြည့်ပါ။ မှားနှိပ်မိရင် အရိပ်အမြွက် ပေးမယ်။</p>
+            </div>
+            <div class="starfield" id="starfield">
+              <button type="button" class="big-star" id="big-star" aria-label="ပုန်းနေတဲ့ ကြယ်">
+                <svg width="22" height="22" viewBox="0 0 72 72"><path d="M36 2 L43 29 L70 36 L43 43 L36 70 L29 43 L2 36 L29 29 Z" fill="#F2C14E"/></svg>
+              </button>
+            </div>
+            <p class="star-hint" id="star-hint"></p>
+          </section>
+
+          <!-- Step 2: hold to unwrap -->
+          <section class="step hidden" id="step-unwrap">
+            <div class="step-head">
+              <h2>လက်ဆောင်ထုပ် ရောက်ပြီ</h2>
+              <p>ထုပ်ပိုးထားတယ်။ လက်နဲ့ <span class="gold">ဖိထား</span>လိုက် — ဖိထားသရွေ့ ထုပ်ပိုး ပျောက်သွားမယ်။ လက်လွှတ်ရင် ပြန်ပိတ်သွားမှာနော်။</p>
+            </div>
+            <div class="unwrap-stage">
+              <svg class="box" viewBox="0 0 200 190" aria-hidden="true">
+                <g id="unwrap-lid">
+                  <rect x="22" y="38" width="156" height="30" rx="6" fill="#8C2B21"/>
+                  <rect x="88" y="38" width="24" height="30" fill="#E3B34E"/>
+                  <path d="M100 38c-14-16-34-14-34-4 0 9 16 10 34 4zm0 0c14-16 34-14 34-4 0 9-16 10-34 4z" fill="#E3B34E"/>
+                </g>
+                <rect x="32" y="68" width="136" height="104" rx="6" fill="#A83A2C"/>
+                <rect x="88" y="68" width="24" height="104" fill="#E3B34E"/>
+              </svg>
+              <div class="wrap-cover" id="wrap-cover" role="button" tabindex="0" aria-label="ဖိထားပြီး ထုပ်ပိုး ခွာရန်">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 11.5V6a1.5 1.5 0 0 1 3 0v5m0-6.5a1.5 1.5 0 0 1 3 .5V11m0-4.5a1.5 1.5 0 0 1 3 1V14a7 7 0 0 1-7 7h-.8a7 7 0 0 1-5.9-3.4L3 14.6a1.6 1.6 0 0 1 2.6-1.7L7 14.5V7a1.5 1.5 0 0 1 2-.5"/></svg>
+                <span>ဒီနေရာကို ဖိထားပါ</span>
+                <span id="hold-pct" aria-hidden="true"></span>
+              </div>
+            </div>
+            <div class="hold-bar"><div class="fill" id="hold-fill"></div></div>
+            <p class="note" style="text-align:center" id="hold-note">ဘား ပြည့်ရင် ထုပ်ပိုး ပွင့်မယ်</p>
+          </section>
+
+          <!-- Step 3: cake + blow -->
+          <section class="step hidden" id="step-cake">
+            <div class="step-head">
+              <h2>ကိတ် ရောက်ပြီ</h2>
+              <p>ဖယောင်းတိုင် ၃ တိုင် လင်းနေတယ်။ <span class="gold">“မှုတ်မယ်”</span> ကို နှိပ်ပြီး ဖုန်းကို ပါးစပ်နား ကပ်ပြီး ဖူးလို့ မှုတ်လိုက်ပါ။ အသံက ဖုန်းထဲမှာပဲ စစ်တာ — ဘယ်မှ မပို့ဘူး၊ record လည်း မလုပ်ဘူး။</p>
+            </div>
+            <div class="cake-wrap">
+              <svg class="cake-svg" viewBox="0 0 300 250" id="cake" role="group" aria-label="ဖယောင်းတိုင် ၃ တိုင်ပါ ကိတ်">
+                <ellipse cx="150" cy="228" rx="118" ry="12" fill="#000" opacity=".3"/>
+                <rect x="52" y="196" width="196" height="30" rx="8" fill="#7E241C"/>
+                <rect x="52" y="196" width="196" height="9" rx="4" fill="#E3B34E"/>
+                <rect x="70" y="162" width="160" height="36" rx="8" fill="#EFE0BC"/>
+                <rect x="70" y="162" width="160" height="9" rx="4" fill="#8A5A2B"/>
+                <rect x="90" y="130" width="120" height="34" rx="8" fill="#5A3421"/>
+                <rect x="90" y="130" width="120" height="9" rx="4" fill="#E3B34E"/>
+                <g id="candles"></g>
+              </svg>
+              <div class="cake-msg" id="cake-msg">ဆုတောင်းပြီး မှုတ်ပါ</div>
+              <div class="blow-meter" id="blow-meter">
+                <div class="track"><div class="fill" id="blow-fill"></div></div>
+                <div class="lab">မှုတ်နေတာ ကြားရတယ်… ဆက်မှုတ်ထားပါ</div>
+              </div>
+              <div class="btn-row" style="justify-content:center">
+                <button type="button" class="btn gold" id="btn-blow">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                  မှုတ်မယ်
+                </button>
+                <button type="button" class="btn hidden" id="btn-stop-mic">ရပ်မယ်</button>
+                <button type="button" class="btn ghost hidden" id="btn-relight">ဖယောင်းတိုင် ပြန်ထွန်းရန်</button>
+              </div>
+              <p class="note" style="text-align:center">Mic မသုံးချင်ရင် ဖယောင်းတိုင်တွေကို တစ်တိုင်ချင်း နှိပ်ပြီး မှုတ်လို့လည်း ရတယ်။</p>
+            </div>
+          </section>
+
+          <!-- Step 4: wish -->
+          <section class="step hidden" id="step-wish">
+            <div class="step-head">
+              <h2>ဆုတောင်းချိန်</h2>
+              <p>ကိတ်မှုတ်ပြီးရင် ဆုတောင်းရတယ် မဟုတ်လား။ စိတ်ထဲက ဆုကို ဒီမှာ ရေးလိုက် — ကြယ်လေး ဖြစ်ပြီး ကောင်းကင်ပေါ် တက်သွားမယ်။ ပြီးတော့ ဒီလက်ဆောင် ပို့တဲ့သူဆီကိုလည်း ရောက်သွားမယ်။</p>
+            </div>
+            <div class="wish-box">
+              <textarea id="wish-input" placeholder="ဒီနှစ်မှာ ဖြစ်ချင်တာကို ရေးပါ…" maxlength="500"></textarea>
+              <div class="status" id="wish-status" role="status"></div>
+              <div class="btn-row">
+                <button type="button" class="btn gold" id="btn-wish">ဆုတောင်းပြီး ကြယ်လေးတင်မယ်</button>
+                <button type="button" class="btn ghost" id="btn-wish-skip">ကျော်သွားမယ်</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Step 5: lantern photo path -->
+          <section class="step hidden" id="step-lanterns">
+            <div class="step-head">
+              <h2>မီးအိမ် လမ်း</h2>
+              <p>ဒီနောက်က လမ်းလေးမှာ မီးအိမ်လေးတွေ ထွန်းထားတယ်။ တစ်ပုံချင်း လျှောက်ကြည့်သွား။</p>
+            </div>
+            <div class="lantern-stage">
+              <div class="lantern-frame"><img id="lantern-img" alt="အမှတ်တရ ဓာတ်ပုံ" /></div>
+              <div class="lantern-cap">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3h6M10 3v3a5 5 0 0 0-3 4.7c.6 1 .9 1.8.9 3.3a4.5 4.5 0 0 0 9 0c0-1.5.3-2.3.9-3.3A5 5 0 0 0 14 6V3"/><path d="M10 21h4"/></svg>
+                <p id="lantern-cap-text"></p>
+              </div>
+              <div class="lantern-nav">
+                <button type="button" class="btn" id="btn-lantern-prev">နောက်သို့</button>
+                <span class="lantern-count" id="lantern-count"></span>
+                <button type="button" class="btn gold" id="btn-lantern-next">ရှေ့သို့</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Step 6: sealed letter -->
+          <section class="step hidden" id="step-letter">
+            <div class="step-head">
+              <h2>နောက်ဆုံးစာ</h2>
+              <p>လမ်းဆုံးမှာ စာတစ်စောင် စောင့်နေတယ်။ ဖယောင်းတံဆိပ် ခတ်ထားတယ် — တံဆိပ်လေးကို နှိပ်ပြီး ခွာလိုက်ပါ။</p>
+            </div>
+            <div id="wishes-before-letter"></div>
+            <div class="letter-paper">
+              <div class="seal-cover" id="seal-cover">
+                <button type="button" class="seal-btn" id="seal-btn" aria-label="တံဆိပ် ခွာရန်">
+                  <svg width="96" height="96" viewBox="0 0 96 96">
+                    <circle cx="48" cy="48" r="42" fill="#9E2B25"/>
+                    <circle cx="48" cy="48" r="34" fill="none" stroke="#6E1B16" stroke-width="2"/>
+                    <path d="M48 26 L54 42 L71 42 L57 52 L62 69 L48 58 L34 69 L39 52 L25 42 L42 42 Z" fill="#F2C14E"/>
+                  </svg>
+                </button>
+                <p>တံဆိပ်ကို နှိပ်ပြီး ခွာပါ</p>
+              </div>
+              <div class="l-for" id="letter-for"></div>
+              <div class="l-text" id="letter-text"></div>
+            </div>
+            <div class="btn-row hidden" id="letter-next-row">
+              <button type="button" class="btn gold big" id="btn-to-finale">နောက်ဆုံးကို သွားမယ်</button>
+            </div>
+          </section>
+
+          <!-- Step 7: finale -->
+          <section class="step hidden" id="step-finale">
+            <div class="finale">
+              <div class="step-head" style="text-align:left">
+                <h2>မီးတွေ အကုန် လင်းပြီ</h2>
+                <p>လမ်းတစ်လျှောက် ထွန်းလာတဲ့ မီးတွေ အကုန် စုပြီး ဒီအပင်ကြီး လင်းလာတာ။</p>
+              </div>
+              <svg class="tree-svg" viewBox="0 0 300 340" id="tree" aria-label="Christmas tree">
+                <path class="t-star" id="tree-star" d="M150 6 L158 28 L181 28 L162 42 L169 65 L150 51 L131 65 L138 42 L119 28 L142 28 Z"/>
+                <path d="M150 44 L196 118 L172 118 L222 190 L196 190 L246 268 L54 268 L104 190 L78 190 L128 118 L104 118 Z" fill="#1C4430"/>
+                <rect x="138" y="268" width="24" height="30" fill="#5A4126"/>
+                <g id="tree-lights"></g>
+              </svg>
+              <div class="finale-name" id="finale-name"></div>
+              <p class="finale-sub" id="finale-date"></p>
+              <div id="count-zone"></div>
+            </div>
+            <div id="finale-wishes"></div>
+          </section>
+
+          <!-- Step 8: reply -->
+          <section class="step hidden" id="step-reply">
+            <div class="step-head">
+              <h2>စကားလေး ပြန်ရေးခဲ့ပါ</h2>
+              <p>ဒီအထိ လျှောက်လာပေးတာ ကျေးဇူးပဲ။ စကားလေး တစ်ခွန်း ပြန်ရေးပေးခဲ့ပါ — လက်ဆောင် ပို့တဲ့သူ ပြန်ဖတ်ရမှာ။</p>
+            </div>
+            <textarea id="reply-input" placeholder="ဒီမှာ ရေးပါ…" maxlength="1000"></textarea>
+            <div class="status" id="reply-status" role="status"></div>
+            <div class="btn-row">
+              <button type="button" class="btn gold" id="btn-reply">ပြန်စာ ပို့ရန်</button>
+            </div>
+            <p class="view-foot">ဒီညအတွက် ပြင်ပေးထားတဲ့ လက်ဆောင်လေး — ကြိုက်ရင် ပျော်တယ်</p>
+          </section>
+
+        </div>
+      </div>
+
+      <button type="button" class="music-fab hidden" id="music-fab" aria-label="သီချင်း ဖွင့်/ပိတ်">
+        <svg id="fab-icon-off" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <svg id="fab-icon-on" class="hidden" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      </button>
+    </div>
+
+    <script>
+      "use strict";
+      /* ---------------- Supabase config (anon key — public by design, RLS protected) ---------------- */
+      var SB_URL = "https://qimzlisbpbudezmhdart.supabase.co";
+      var SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpbXpsaXNicGJ1ZGV6bWhkYXJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzOTUzNzksImV4cCI6MjExMTk3MTM3OX0.ehfXkvxAG_hpEkzhX2CWxsYuOxmdN5i3__6Z-uLoc5I";
+      var sbHeaders = { "apikey": SB_ANON, "Authorization": "Bearer " + SB_ANON };
+      var BDAY_TARGET = "2026-12-15";
+
+      function $(id) { return document.getElementById(id); }
+      function myNum(n) { return String(n).replace(/[0-9]/g, function (c) { return "၀၁၂၃၄၅၆၇၈၉"[+c]; }); }
+      function setStatus(el, kind, msg) { el.className = "status show " + kind; el.textContent = msg; }
+      function clearStatus(el) { el.className = "status"; el.textContent = ""; }
+
+      /* ---------------- Music engine (WebAudio, music-box tone) ---------------- */
+      var MELODIES = {
+        birthday: {
+          name: "Happy Birthday", sub: "မွေးနေ့သီချင်း · music box လို နူးနူးညံ့ညံ့", beat: 0.42,
+          notes: [[67,.75],[67,.25],[69,1],[67,1],[72,1],[71,2],[67,.75],[67,.25],[69,1],[67,1],[74,1],[72,2],[67,.75],[67,.25],[79,1],[76,1],[72,1],[71,1],[69,2],[77,.75],[77,.25],[76,1],[72,1],[74,1],[72,2]]
+        },
+        jingle: {
+          name: "Jingle Bells", sub: "ခရစ္စမတ်သီချင်း · ပျော်ပျော်ရွှင်ရွှင်", beat: 0.32,
+          notes: [[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,2],[74,1],[76,3],[77,1],[77,1],[77,1],[77,1],[77,1],[76,1],[76,1],[76,1],[74,1],[74,1],[76,1],[74,2],[79,2]]
+        },
+        wish: {
+          name: "We Wish You a Merry Christmas", sub: "ခရစ္စမတ် ဆုတောင်းသီချင်း · ဖြည်းဖြည်းအေးအေး", beat: 0.37,
+          notes: [[67,1],[72,1],[72,1],[74,1],[72,1],[71,1],[69,1],[69,2],[74,1],[74,1],[76,1],[74,1],[72,1],[71,1],[67,1],[67,2],[76,1],[76,1],[77,1],[76,1],[74,1],[72,1],[71,1],[69,2],[67,1],[72,1],[72,1],[74,1],[72,1],[71,1],[69,1],[72,2]]
+        }
+      };
+      var audioCtx = null, playTimers = [], playingKey = null, playLoop = false, onPlayChange = null;
+      function ensureCtx() {
+        if (!audioCtx) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+      function tone(midi, t, dur) {
+        var f = 440 * Math.pow(2, (midi - 69) / 12);
+        var o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o1.type = "sine"; o1.frequency.value = f;
+        o2.type = "sine"; o2.frequency.value = f * 3;
+        var g2 = audioCtx.createGain(); g2.gain.value = 0.18;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.5, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, 0.9));
+        o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(audioCtx.destination);
+        o1.start(t); o2.start(t); o1.stop(t + Math.max(dur, 0.9) + 0.1); o2.stop(t + Math.max(dur, 0.9) + 0.1);
+      }
+      function stopMusic() {
+        playTimers.forEach(function (id) { clearTimeout(id); });
+        playTimers = []; playingKey = null;
+        if (onPlayChange) onPlayChange(null);
+      }
+      function playMusic(key, loop) {
+        var ctx = ensureCtx(); if (!ctx) return;
+        stopMusic();
+        var mel = MELODIES[key]; if (!mel) return;
+        playingKey = key; playLoop = !!loop;
+        if (onPlayChange) onPlayChange(key);
+        var total = mel.notes.reduce(function (a, n) { return a + n[1]; }, 0) * mel.beat;
+        (function schedule() {
+          if (playingKey !== key) return;
+          var t0 = ctx.currentTime + 0.06, acc = 0;
+          mel.notes.forEach(function (n) { tone(n[0], t0 + acc, n[1] * mel.beat); acc += n[1] * mel.beat; });
+          if (playLoop) { playTimers.push(setTimeout(schedule, total * 1000 + 700)); }
+          else { playTimers.push(setTimeout(function () { if (playingKey === key) { playingKey = null; if (onPlayChange) onPlayChange(null); } }, total * 1000 + 100)); }
+        })();
+      }
+
+      /* ---------------- Editor state ---------------- */
+      var photos = []; /* {blob, url, caption} */
+      var warnNoPhoto = false;
+      var currentMusic = "birthday";
+
+      var STATIONS = [
+        { id: "card-name", name: "မွေးနေ့ရှင်", sub: "နာမည်နဲ့ မွေးနေ့" },
+        { id: "card-letter", name: "နောက်ဆုံးစာ", sub: "ခရီးအဆုံးမှာ ဖတ်ရမယ့်စာ" },
+        { id: "card-wishes", name: "ဆုတောင်းစကားတွေ", sub: "မရှိလည်း ရတယ်" },
+        { id: "card-photos", name: "ဓာတ်ပုံတွေ", sub: "မီးအိမ်လမ်းထဲက ပုံတွေ" },
+        { id: "card-music", name: "သီချင်း", sub: "နောက်ခံ တေးသွား" }
+      ];
+      function renderStations() {
+        var box = $("stations"); box.innerHTML = "";
+        STATIONS.forEach(function (s, i) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "station";
+          var dot = document.createElement("span"); dot.className = "dot"; dot.textContent = i + 1;
+          var mid = document.createElement("span");
+          var nm = document.createElement("span"); nm.className = "s-name"; nm.textContent = s.name;
+          var sb = document.createElement("span"); sb.className = "s-sub"; sb.textContent = s.sub;
+          mid.appendChild(nm); mid.appendChild(sb);
+          b.appendChild(dot); b.appendChild(mid);
+          b.addEventListener("click", function () { $(s.id).scrollIntoView({ behavior: "smooth", block: "start" }); });
+          box.appendChild(b);
+          if (i < STATIONS.length - 1) { var ln = document.createElement("div"); ln.className = "station-line"; box.appendChild(ln); }
+        });
+      }
+
+      /* wishes editor */
+      function addWishRow(text, from) {
+        var list = $("wish-list");
+        var row = document.createElement("div"); row.className = "wish-row";
+        var top = document.createElement("div"); top.className = "row-top";
+        var b = document.createElement("b"); b.textContent = "ဆုတောင်း";
+        var del = document.createElement("button"); del.type = "button"; del.className = "btn small danger"; del.textContent = "ဖျက်ရန်";
+        del.addEventListener("click", function () { row.remove(); renumberWishes(); });
+        top.appendChild(b); top.appendChild(del);
+        var ta = document.createElement("textarea"); ta.placeholder = "ဆုတောင်းစာ ရေးပါ…"; ta.value = text || "";
+        var inp = document.createElement("input"); inp.type = "text"; inp.placeholder = "ဘယ်သူ့ဆီက (ဥပမာ — သူငယ်ချင်း မိုးမိုး)"; inp.value = from || ""; inp.style.marginTop = "8px";
+        row.appendChild(top); row.appendChild(ta); row.appendChild(inp);
+        list.appendChild(row); renumberWishes();
+      }
+      function renumberWishes() {
+        $("wish-list").querySelectorAll(".wish-row").forEach(function (r, i) { r.querySelector("b").textContent = "ဆုတောင်း " + myNum(i + 1); });
+      }
+      function collectWishes() {
+        var out = [];
+        $("wish-list").querySelectorAll(".wish-row").forEach(function (r) {
+          var t = r.querySelector("textarea").value.trim();
+          var f = r.querySelector("input").value.trim();
+          if (t) out.push({ text: t, from: f });
+        });
+        return out;
+      }
+
+      /* photos editor */
+      function renderThumbs() {
+        var box = $("thumbs"); box.innerHTML = "";
+        photos.forEach(function (p, i) {
+          var d = document.createElement("div"); d.className = "photo-item";
+          var img = document.createElement("img"); img.src = p.url; img.alt = "တင်ထားသော ဓာတ်ပုံ " + myNum(i + 1);
+          var body = document.createElement("div"); body.className = "p-body";
+          var cap = document.createElement("input"); cap.type = "text"; cap.maxLength = 140;
+          cap.placeholder = "ဒီပုံအောက်မှာ ရေးမယ့် စာတစ်ကြောင်း (မရေးလည်း ရတယ်)";
+          cap.value = p.caption || "";
+          cap.addEventListener("input", function () { photos[i].caption = cap.value; });
+          var bar = document.createElement("div"); bar.className = "p-bar";
+          var up = document.createElement("button"); up.type = "button"; up.className = "btn small"; up.textContent = "အပေါ်သို့ ရွှေ့"; up.disabled = i === 0;
+          up.addEventListener("click", function () { var t = photos[i - 1]; photos[i - 1] = photos[i]; photos[i] = t; renderThumbs(); });
+          var down = document.createElement("button"); down.type = "button"; down.className = "btn small"; down.textContent = "အောက်သို့ ရွှေ့"; down.disabled = i === photos.length - 1;
+          down.addEventListener("click", function () { var t = photos[i + 1]; photos[i + 1] = photos[i]; photos[i] = t; renderThumbs(); });
+          var del = document.createElement("button"); del.type = "button"; del.className = "btn small danger"; del.textContent = "ဖျက်ရန်";
+          del.addEventListener("click", function () { URL.revokeObjectURL(photos[i].url); photos.splice(i, 1); renderThumbs(); });
+          bar.appendChild(up); bar.appendChild(down); bar.appendChild(del);
+          body.appendChild(cap); body.appendChild(bar);
+          d.appendChild(img); d.appendChild(body);
+          box.appendChild(d);
+        });
+        $("photo-left").textContent = myNum(6 - photos.length);
+      }
+      function compressImage(file) {
+        return new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            var max = 1200, w = img.naturalWidth, h = img.naturalHeight;
+            var scale = Math.min(1, max / Math.max(w, h));
+            var c = document.createElement("canvas");
+            c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            c.toBlob(function (b) { b ? resolve(b) : reject(new Error("compress")); }, "image/jpeg", 0.82);
+          };
+          img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("load")); };
+          img.src = url;
+        });
+      }
+      function handleFiles(files) {
+        var arr = Array.prototype.slice.call(files || []);
+        if (!arr.length) return;
+        var room = 6 - photos.length;
+        if (room <= 0) { setStatus($("status"), "warn", "ဓာတ်ပုံ ၆ ပုံ ပြည့်နေပြီ။ ထပ်ထည့်ချင်ရင် အရင် တစ်ပုံ ဖျက်ပါ။"); return; }
+        if (arr.length > room) setStatus($("status"), "warn", "နေရာ " + myNum(room) + " ပုံစာပဲ ကျန်လို့ ပထမ " + myNum(room) + " ပုံပဲ ယူမယ်။");
+        arr.slice(0, room).forEach(function (f) {
+          if (!/^image\//.test(f.type)) return;
+          compressImage(f).then(function (blob) {
+            photos.push({ blob: blob, url: URL.createObjectURL(blob), caption: "" });
+            renderThumbs();
+          }).catch(function () { setStatus($("status"), "err", "ဓာတ်ပုံ တစ်ပုံကို ဖတ်လို့ မရဘူး။ တခြားပုံ ပြန်ရွေးကြည့်ပါ။"); });
+        });
+        $("f-files").value = "";
+      }
+
+      /* music editor */
+      function renderMusicOptions() {
+        var box = $("music-list"); box.innerHTML = "";
+        Object.keys(MELODIES).forEach(function (key) {
+          var m = MELODIES[key];
+          var label = document.createElement("label"); label.className = "music-opt";
+          var radio = document.createElement("input"); radio.type = "radio"; radio.name = "music"; radio.value = key;
+          radio.checked = key === currentMusic;
+          radio.addEventListener("change", function () { currentMusic = key; });
+          var mid = document.createElement("div");
+          var nm = document.createElement("div"); nm.className = "m-name display"; nm.textContent = m.name;
+          var sb = document.createElement("div"); sb.className = "m-sub"; sb.textContent = m.sub;
+          mid.appendChild(nm); mid.appendChild(sb);
+          var play = document.createElement("button"); play.type = "button"; play.className = "btn small play"; play.textContent = "နားထောင်ရန်";
+          play.setAttribute("data-play", key);
+          play.addEventListener("click", function (e) {
+            e.preventDefault();
+            if (playingKey === key) { stopMusic(); } else { playMusic(key, false); }
+          });
+          label.appendChild(radio); label.appendChild(mid); label.appendChild(play);
+          box.appendChild(label);
+        });
+      }
+
+      /* ---------------- Collect editor data ---------------- */
+      function collectData(photoList) {
+        return {
+          recipient_name: $("f-name").value.trim(),
+          birthday_date: $("f-date").value || BDAY_TARGET,
+          letter: $("f-letter").value.trim(),
+          wishes: collectWishes(),
+          photos: photoList || photos.map(function (p) { return { url: p.url, caption: p.caption || "" }; }),
+          music: currentMusic
+        };
+      }
+
+      /* ---------------- Supabase calls ---------------- */
+      function uploadPhoto(blob, path) {
+        return fetch(SB_URL + "/storage/v1/object/gift-photos/" + path, {
+          method: "POST",
+          headers: Object.assign({}, sbHeaders, { "Content-Type": "image/jpeg", "x-upsert": "false" }),
+          body: blob
+        }).then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error("storage " + r.status + " " + t); });
+          return SB_URL + "/storage/v1/object/public/gift-photos/" + path;
+        });
+      }
+      function insertGift(payload) {
+        function attempt(body) {
+          return fetch(SB_URL + "/rest/v1/gifts", {
+            method: "POST",
+            headers: Object.assign({}, sbHeaders, { "Content-Type": "application/json", "Prefer": "return=representation" }),
+            body: JSON.stringify(body)
+          }).then(function (r) {
+            if (!r.ok) return r.text().then(function (t) { var e = new Error("insert " + r.status); e.body = t; throw e; });
+            return r.json();
+          });
+        }
+        return attempt(payload).catch(function (e) {
+          if (e.body && e.body.indexOf("birthday_date") !== -1) {
+            var noDate = Object.assign({}, payload); delete noDate.birthday_date;
+            return attempt(noDate);
+          }
+          throw e;
+        });
+      }
+      function fetchGift(id) {
+        return fetch(SB_URL + "/rest/v1/gifts?id=eq." + encodeURIComponent(id) + "&select=*", { headers: sbHeaders })
+          .then(function (r) { if (!r.ok) throw new Error("fetch " + r.status); return r.json(); })
+          .then(function (rows) { return rows && rows.length ? rows[0] : null; });
+      }
+      function insertReply(giftId, kind, text) {
+        return fetch(SB_URL + "/rest/v1/gift_replies", {
+          method: "POST",
+          headers: Object.assign({}, sbHeaders, { "Content-Type": "application/json", "Prefer": "return=minimal" }),
+          body: JSON.stringify({ gift_id: giftId, kind: kind, text: text })
+        }).then(function (r) { if (!r.ok) throw new Error("reply " + r.status); return true; });
+      }
+      function fetchReplies(giftId) {
+        return fetch(SB_URL + "/rest/v1/gift_replies?gift_id=eq." + encodeURIComponent(giftId) + "&select=*&order=created_at.asc", { headers: sbHeaders })
+          .then(function (r) { if (!r.ok) throw new Error("replies " + r.status); return r.json(); });
+      }
+
+      /* ---------------- Generate link ---------------- */
+      function generateLink() {
+        clearStatus($("status"));
+        var data = collectData([]);
+        if (!data.recipient_name) { setStatus($("status"), "err", "မွေးနေ့ရှင် နာမည် ထည့်ပေးပါ။"); $("f-name").focus(); return; }
+        if (!data.letter && photos.length === 0) {
+          setStatus($("status"), "err", "Link ထုတ်ဖို့ နောက်ဆုံးစာ ဒါမှမဟုတ် ဓာတ်ပုံ အနည်းဆုံး တစ်ခု ထည့်ပေးပါ။");
+          $("card-letter").scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+        if (photos.length === 0 && !warnNoPhoto) {
+          warnNoPhoto = true;
+          setStatus($("status"), "warn", "ဓာတ်ပုံ မထည့်ရသေးဘူး။ ပုံပါရင် မီးအိမ်လမ်းလေးက ပို အမှတ်တရ ဖြစ်မှာ။ ပုံမပါဘဲ ဆက်ထုတ်ချင်ရင် “Link ထုတ်ရန်” ကို နောက်တစ်ခါ ထပ်နှိပ်ပါ။");
+          return;
+        }
+        warnNoPhoto = false;
+        var btn = $("btn-generate");
+        btn.disabled = true; btn.textContent = "လုပ်နေပါတယ်…";
+        var folder = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        var uploaded = [];
+        var chain = Promise.resolve();
+        photos.forEach(function (p, i) {
+          chain = chain.then(function () {
+            setStatus($("status"), "info", "ဓာတ်ပုံတွေ တင်နေပါတယ်… (" + myNum(i + 1) + "/" + myNum(photos.length) + ")");
+            return uploadPhoto(p.blob, folder + "/" + (i + 1) + ".jpg").then(function (u) {
+              uploaded.push({ url: u, caption: p.caption || "" });
+            });
+          });
+        });
+        chain.then(function () {
+          setStatus($("status"), "info", "လက်ဆောင်ကို သိမ်းနေပါတယ်…");
+          return insertGift({
+            recipient_name: data.recipient_name,
+            birthday_date: data.birthday_date,
+            letter: data.letter,
+            wishes: data.wishes,
+            photos: uploaded,
+            music: data.music
+          });
+        }).then(function (rows) {
+          var id = rows && rows[0] && rows[0].id;
+          if (!id) throw new Error("no id");
+          var base = location.href.split("?")[0].split("#")[0];
+          var link = base + "?gift=" + id;
+          $("share-link").value = link;
+          $("btn-open-link").href = link;
+          var qb = $("qr-box"); qb.innerHTML = "";
+          try {
+            if (typeof QRCode !== "undefined") {
+              new QRCode(qb, { text: link, width: 168, height: 168, colorDark: "#2C2015", colorLight: "#F8F1DE", correctLevel: QRCode.CorrectLevel.M });
+            } else { qb.innerHTML = "<p style='color:#33261A;font-size:.85rem;line-height:1.5;margin:0'>QR ထုတ်လို့ မရဘူး — link ကိုပဲ copy ယူပြီး ပို့ပါ။</p>"; }
+          } catch (e) { qb.innerHTML = "<p style='color:#33261A;font-size:.85rem;line-height:1.5;margin:0'>QR ထုတ်လို့ မရဘူး — link ကိုပဲ copy ယူပြီး ပို့ပါ။</p>"; }
+          $("link-box").classList.add("show");
+          var host = location.hostname || "";
+          if (/(^|\.)metaaimvm\.com$/.test(host) || host === "localhost" || host === "127.0.0.1" || host === "artifact-capture.invalid") {
+            setStatus($("status"), "warn", "သတိ — ဒီ link က အကြိုကြည့် လိပ်စာနဲ့ ထုတ်ထားတာမို့ တခြားသူတွေ ဖွင့်လို့ ရမှာ မဟုတ်ဘူး။ Page ကို GitHub Pages လိပ်စာကနေ ဖွင့်ပြီးမှ link ပြန်ထုတ်ပါ — အဲ့ဒါမှ မွေးနေ့ရှင် ဖွင့်လို့ ရမယ်။");
+          } else {
+            setStatus($("status"), "ok", "ရပါပြီ။ အောက်က link ကို copy ယူပြီး မွေးနေ့ရှင်ဆီ ပို့ပေးပါ။");
+          }
+          $("link-box").scrollIntoView({ behavior: "smooth", block: "center" });
+        }).catch(function (e) {
+          console.error(e);
+          setStatus($("status"), "err", "Link ထုတ်လို့ မရဘူး။ အင်တာနက် ချိတ်ဆက်မှုကို စစ်ပါ — VPN ဖွင့်ဖို့ လိုရင် ဖွင့်ပြီး ပြန်ကြိုးစားကြည့်ပါ။ ဓာတ်ပုံတွေ တင်ထားပြီးသားဆိုရင် နောက်တစ်ခါ ထပ်နှိပ်ရင် ရနိုင်ပါတယ်။");
+        }).then(function () {
+          btn.disabled = false;
+          btn.innerHTML = "Link ထုတ်ရန်";
+        });
+      }
+
+      /* ---------------- Replies viewer (editor) ---------------- */
+      function parseGiftId(raw) {
+        raw = (raw || "").trim();
+        if (!raw) return "";
+        var m = raw.match(/[?&]gift=([^&#\s]+)/);
+        if (m) return decodeURIComponent(m[1]);
+        return raw;
+      }
+      function loadReplies() {
+        var id = parseGiftId($("f-reply-id").value);
+        var st = $("replies-status"), list = $("replies-list");
+        list.innerHTML = "";
+        if (!id) { setStatus(st, "err", "အရင် ကိုယ့် gift link ကို ထည့်ပေးပါ။"); return; }
+        setStatus(st, "info", "ပြန်စာတွေ ရှာနေပါတယ်…");
+        fetchReplies(id).then(function (rows) {
+          if (!rows || !rows.length) {
+            setStatus(st, "warn", "ပြန်စာ မရှိသေးဘူး။ မွေးနေ့ရှင်က link ကို မဖွင့်ရသေးတာ ဒါမှမဟုတ် ပြန်မရေးရသေးတာ ဖြစ်နိုင်တယ်။ နောက်မှ ပြန်ကြည့်ပါ။");
+            return;
+          }
+          clearStatus(st);
+          rows.forEach(function (r) {
+            var d = document.createElement("div"); d.className = "reply-item";
+            var k = document.createElement("div"); k.className = "r-kind";
+            k.textContent = r.kind === "wish" ? "ကိတ်မှာ တောင်းခဲ့တဲ့ ဆု" : "ပြန်စာ";
+            var t = document.createElement("p"); t.className = "r-text"; t.textContent = r.text || "";
+            var dt = document.createElement("div"); dt.className = "r-date";
+            var when = new Date(r.created_at);
+            dt.textContent = isNaN(when) ? "" : when.toLocaleString("my-MM", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+            d.appendChild(k); d.appendChild(t); d.appendChild(dt);
+            list.appendChild(d);
+          });
+        }).catch(function (e) {
+          console.error(e);
+          setStatus(st, "err", "ပြန်စာတွေ ဖတ်လို့ မရဘူး။ အင်တာနက် (ဒါမှမဟုတ် VPN) ကို စစ်ပြီး ပြန်ကြိုးစားကြည့်ပါ။ Link/id မှန်ရဲ့လားလည်း ပြန်စစ်ပါ။");
+        });
+      }
+
+      /* ---------------- View / journey ---------------- */
+      var viewData = null, currentGiftId = null, previewMode = false;
+      var countTimer = null, candlesOut = 0, lanternIdx = 0, lanternPhotos = [];
+      var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      var TRAIL = [
+        { id: "step-star", lab: "ကြယ်" },
+        { id: "step-unwrap", lab: "ထုပ်ခွာ" },
+        { id: "step-cake", lab: "ကိတ်" },
+        { id: "step-wish", lab: "ဆု" },
+        { id: "step-lanterns", lab: "မီးအိမ်" },
+        { id: "step-letter", lab: "စာ" },
+        { id: "step-finale", lab: "အပင်" },
+        { id: "step-reply", lab: "ပြန်စာ" }
+      ];
+      function fmtDate(iso) {
+        var d = new Date(iso + "T00:00:00");
+        if (isNaN(d)) return iso;
+        return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+      }
+      function normalizePhotos(list) {
+        if (!Array.isArray(list)) return [];
+        return list.map(function (p) {
+          if (typeof p === "string") return { url: p, caption: "" };
+          return { url: p.url || "", caption: p.caption || "" };
+        }).filter(function (p) { return p.url; });
+      }
+      function buildTrail() {
+        var t = $("trail"); t.innerHTML = "";
+        TRAIL.forEach(function (s, i) {
+          var d = document.createElement("div"); d.className = "t-step"; d.id = "trail-" + s.id;
+          var dot = document.createElement("div"); dot.className = "t-dot";
+          var lab = document.createElement("div"); lab.className = "t-lab"; lab.textContent = s.lab;
+          d.appendChild(dot); d.appendChild(lab);
+          t.appendChild(d);
+          if (i < TRAIL.length - 1) { var ln = document.createElement("div"); ln.className = "t-link"; t.appendChild(ln); }
+        });
+      }
+      function unlockStep(id, scroll) {
+        var el = $(id);
+        if (el) el.classList.remove("hidden");
+        var td = $("trail-" + id);
+        if (td) td.classList.add("lit");
+        if (scroll && el) setTimeout(function () { el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 120);
+      }
+      function completeStep(id) {
+        var td = $("trail-" + id);
+        if (td) td.classList.add("lit");
+      }
+
+      /* --- Step 1: star gate — her star hides among lookalikes; misses earn hints --- */
+      var starHunt = { misses: 0, found: false, hintTimer: 0, pos: { x: 50, y: 50 } };
+      function showStarHint() {
+        if (starHunt.found) return;
+        var m = starHunt.misses, p = starHunt.pos, el = $("star-hint");
+        if (m <= 2) {
+          el.textContent = "ဒီကြယ် မဟုတ်ဘူး — နောက်တစ်လုံး နှိပ်ကြည့်ပါ။";
+        } else if (m <= 5) {
+          el.textContent = "အရိပ်အမြွက် — သူက " + (p.y < 50 ? "အပေါ်ပိုင်း" : "အောက်ပိုင်း") + " ဘက်မှာ ပုန်းနေတယ်။";
+        } else if (m <= 8) {
+          el.textContent = "အရိပ်အမြွက် — " + (p.y < 50 ? "အပေါ်" : "အောက်") + (p.x < 50 ? "ဘယ်" : "ညာ") + "ဘက် အခြမ်းထဲမှာ ရှိတယ်။ သေချာကြည့်ပါ။";
+        } else {
+          el.textContent = "တွေ့အောင် ကူရှာပေးမယ် — ဖြည်းဖြည်း တောက်ပလာတဲ့ ကြယ်ကို ကြည့်ထားပါ။";
+          $("big-star").classList.add("hint-pulse");
+        }
+      }
+      function buildStarfield() {
+        var box = $("starfield");
+        box.querySelectorAll(".star").forEach(function (s) { s.remove(); });
+        box.querySelectorAll(".decoy-star").forEach(function (s) { s.remove(); });
+        starHunt.misses = 0; starHunt.found = false;
+        if (starHunt.hintTimer) { clearTimeout(starHunt.hintTimer); starHunt.hintTimer = 0; }
+        $("star-hint").textContent = "";
+        var star = $("big-star");
+        star.classList.remove("found", "hint-pulse");
+        var tx = 12 + Math.random() * 76, ty = 14 + Math.random() * 68;
+        starHunt.pos = { x: tx, y: ty };
+        star.style.left = tx + "%";
+        star.style.top = ty + "%";
+        for (var i = 0; i < 90; i++) {
+          var s = document.createElement("span"); s.className = "star";
+          var sz = 1.5 + Math.random() * 2.5;
+          s.style.left = (Math.random() * 98) + "%";
+          s.style.top = (Math.random() * 96) + "%";
+          s.style.width = sz + "px"; s.style.height = sz + "px";
+          s.style.opacity = (0.3 + Math.random() * 0.55).toFixed(2);
+          box.appendChild(s);
+        }
+        /* decoy four-point stars that look almost like hers */
+        var placed = 0, guard = 0;
+        while (placed < 12 && guard < 80) {
+          guard++;
+          var dx = 8 + Math.random() * 84, dy = 10 + Math.random() * 76;
+          if (Math.abs(dx - tx) < 11 && Math.abs(dy - ty) < 11) continue;
+          var d = document.createElement("button");
+          d.type = "button"; d.className = "decoy-star"; d.setAttribute("aria-label", "ကြယ်");
+          d.style.left = dx + "%";
+          d.style.top = dy + "%";
+          var szd = 13 + Math.random() * 9;
+          var op = (0.45 + Math.random() * 0.35).toFixed(2);
+          var fill = (placed % 3 === 0) ? "#E9B44C" : "#D9CFB2";
+          d.innerHTML = '<svg width="' + szd.toFixed(0) + '" height="' + szd.toFixed(0) + '" viewBox="0 0 72 72"><path d="M36 6 L42 30 L66 36 L42 42 L36 66 L30 42 L6 36 L30 30 Z" fill="' + fill + '" opacity="' + op + '"/></svg>';
+          d.addEventListener("click", function () {
+            if (starHunt.found || d.classList.contains("spent")) return;
+            d.classList.add("spent");
+            d.style.opacity = "0.16";
+            starHunt.misses++;
+            showStarHint();
+          });
+          box.appendChild(d);
+          placed++;
+        }
+        /* if she is still looking after a while, offer the first hint unasked */
+        starHunt.hintTimer = setTimeout(function () {
+          if (!starHunt.found && starHunt.misses < 3) { starHunt.misses = 3; showStarHint(); }
+        }, 22000);
+      }
+      function onBigStar() {
+        if (starHunt.found) return;
+        starHunt.found = true;
+        if (starHunt.hintTimer) { clearTimeout(starHunt.hintTimer); starHunt.hintTimer = 0; }
+        var star = $("big-star");
+        star.classList.remove("hint-pulse");
+        star.classList.add("found");
+        $("star-hint").textContent = "တွေ့ပြီ — ဒါပဲ သူ့ကြယ်။";
+        completeStep("step-star");
+        if (viewData && viewData.music) {
+          playMusic(viewData.music, true);
+          $("music-fab").classList.remove("hidden");
+        }
+        setTimeout(function () { unlockStep("step-unwrap", true); }, 750);
+      }
+
+      /* --- Step 2: hold to unwrap (rAF loop + pointer capture, with touch/mouse fallbacks) --- */
+      var hold = { progress: 0, raf: 0, holding: false, last: 0, done: false };
+      function holdPaint() {
+        var p = hold.progress;
+        $("hold-fill").style.width = (p * 100).toFixed(1) + "%";
+        var cover = $("wrap-cover");
+        cover.style.opacity = String(1 - p * 0.85);
+        cover.style.transform = "scale(" + (1 - p * 0.06) + ")";
+        var pct = $("hold-pct");
+        if (pct) pct.textContent = p > 0.02 ? Math.floor(p * 100) + "%" : "";
+      }
+      function holdComplete() {
+        hold.done = true; hold.holding = false; hold.raf = 0;
+        $("hold-fill").style.width = "100%";
+        var pct = $("hold-pct"); if (pct) pct.textContent = "ပွင့်ပြီ";
+        $("wrap-cover").style.display = "none";
+        var lid = $("unwrap-lid");
+        lid.style.transition = "transform .6s ease";
+        lid.style.transformOrigin = "20% 100%";
+        lid.style.transform = "translate(-30px,-40px) rotate(-20deg)";
+        $("hold-note").textContent = "ပွင့်သွားပြီ — အောက်ကို ဆက်ဆင်းပါ";
+        if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
+        completeStep("step-unwrap");
+        unlockStep("step-cake", true);
+      }
+      function holdLoop(now) {
+        var dt = Math.min(80, now - (hold.last || now)); hold.last = now;
+        hold.progress += hold.holding ? dt / 1300 : -dt / 1100;
+        if (hold.progress >= 1) { hold.progress = 1; holdPaint(); holdComplete(); return; }
+        if (hold.progress < 0) hold.progress = 0;
+        holdPaint();
+        if (hold.holding || hold.progress > 0) { hold.raf = requestAnimationFrame(holdLoop); }
+        else { hold.raf = 0; }
+      }
+      function holdStart(e) {
+        if (hold.done) return;
+        if (e && e.cancelable) e.preventDefault();
+        hold.holding = true; hold.last = performance.now();
+        if (!hold.raf) hold.raf = requestAnimationFrame(holdLoop);
+      }
+      function holdEnd() {
+        if (hold.done) return;
+        hold.holding = false;
+      }
+
+      /* --- Step 3: cake + mic blow --- */
+      function buildCandles() {
+        var g = $("candles"); g.innerHTML = ""; candlesOut = 0;
+        $("cake-msg").textContent = "ဆုတောင်းပြီး မှုတ်ပါ";
+        $("btn-relight").classList.add("hidden");
+        $("btn-blow").classList.remove("hidden");
+        var xs = [105, 150, 195];
+        xs.forEach(function (x, i) {
+          var grp = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          grp.setAttribute("class", "candle"); grp.setAttribute("tabindex", "0"); grp.setAttribute("role", "button");
+          grp.setAttribute("aria-label", "ဖယောင်းတိုင် " + myNum(i + 1) + " မှုတ်ရန်");
+          grp.innerHTML =
+            '<rect x="' + (x - 5) + '" y="92" width="10" height="40" rx="3" fill="#F5F1E8" stroke="#9E2B25" stroke-width="1.4"/>' +
+            '<path class="smoke" d="M' + x + ' 76c-4-6 4-8 0-14" fill="none" stroke="#B9BFA9" stroke-width="2" stroke-linecap="round"/>' +
+            '<g class="flame-g"><ellipse cx="' + x + '" cy="80" rx="6" ry="11" fill="#F0C569"/><ellipse cx="' + x + '" cy="84" rx="2.8" ry="5.5" fill="#FFE9A8"/></g>';
+          grp.addEventListener("click", function () { blowOutCandle(grp); });
+          grp.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); blowOutCandle(grp); } });
+          g.appendChild(grp);
+        });
+      }
+      function blowOutCandle(grp) {
+        if (!grp || grp.classList.contains("out")) return;
+        grp.classList.add("out"); candlesOut++;
+        if (candlesOut >= 3) {
+          stopMic();
+          $("cake-msg").textContent = "အကုန် ငြိမ်းပြီ — ဆုတောင်းတွေ ပြည့်ပါစေ";
+          $("btn-relight").classList.remove("hidden");
+          $("btn-blow").classList.add("hidden");
+          completeStep("step-cake");
+          setTimeout(function () { unlockStep("step-wish", true); }, 900);
+        } else {
+          $("cake-msg").textContent = "နောက် " + myNum(3 - candlesOut) + " တိုင် ကျန်သေးတယ်";
+        }
+      }
+      function nextLitCandle() {
+        var cs = $("candles").querySelectorAll(".candle");
+        for (var i = 0; i < cs.length; i++) if (!cs[i].classList.contains("out")) return cs[i];
+        return null;
+      }
+      function setFlameBend(intensity) {
+        /* intensity 0..1 — flames lean and shrink as the blow gets stronger */
+        $("candles").querySelectorAll(".candle:not(.out) .flame-g").forEach(function (f) {
+          f.style.animation = "none";
+          f.style.transform = "skewX(" + (-intensity * 26).toFixed(1) + "deg) scaleY(" + (1 - intensity * 0.45).toFixed(2) + ")";
+          f.style.opacity = String(1 - intensity * 0.35);
+        });
+      }
+      function resetFlames() {
+        $("candles").querySelectorAll(".candle .flame-g").forEach(function (f) {
+          f.style.animation = ""; f.style.transform = ""; f.style.opacity = "";
+        });
+      }
+      var mic = { active: false, stream: null, analyser: null, raf: 0, energy: 0, lastTs: 0, timeout: 0 };
+      function startMic() {
+        if (mic.active) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          $("cake-msg").textContent = "ဒီ browser မှာ mic သုံးလို့ မရဘူး။ ဖယောင်းတိုင်တွေကို နှိပ်ပြီး မှုတ်ပါ။";
+          return;
+        }
+        $("cake-msg").textContent = "Mic ဖွင့်နေပါတယ်… ခွင့်ပြုပေးပါ";
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+          .then(function (stream) {
+            var ctx = ensureCtx();
+            if (!ctx) throw new Error("no audio ctx");
+            mic.stream = stream;
+            var src = ctx.createMediaStreamSource(stream);
+            mic.analyser = ctx.createAnalyser();
+            mic.analyser.fftSize = 2048;
+            src.connect(mic.analyser);
+            mic.active = true; mic.energy = 0; mic.lastTs = 0;
+            $("blow-meter").classList.add("show");
+            $("btn-stop-mic").classList.remove("hidden");
+            $("btn-blow").classList.add("hidden");
+            $("cake-msg").textContent = "ကဲ — ဖုန်းကို ပါးစပ်နား ကပ်ပြီး ဖူးလို့ မှုတ်လိုက်ပါ";
+            mic.timeout = setTimeout(function () {
+              if (mic.active) { stopMic(); $("cake-msg").textContent = "အချိန် ကုန်သွားပြီ။ နောက်တစ်ခါ “မှုတ်မယ်” နှိပ်ပြီး စမ်းပါ — ဒါမှမဟုတ် ဖယောင်းတိုင်ကို နှိပ်ပြီး မှုတ်လို့လည်း ရတယ်။"; }
+            }, 45000);
+            mic.raf = requestAnimationFrame(micLoop);
+          })
+          .catch(function (e) {
+            console.error(e);
+            $("cake-msg").textContent = "Mic ဖွင့်ခွင့် မရလိုက်ဘူး။ စိတ်မပူနဲ့ — ဖယောင်းတိုင်တွေကို တစ်တိုင်ချင်း နှိပ်ပြီး မှုတ်လို့လည်း ရတယ်။";
+          });
+      }
+      function micLoop(ts) {
+        if (!mic.active) return;
+        if (!mic.lastTs) mic.lastTs = ts;
+        var dt = Math.min(100, ts - mic.lastTs); mic.lastTs = ts;
+        var data = new Uint8Array(mic.analyser.frequencyBinCount);
+        mic.analyser.getByteFrequencyData(data);
+        /* blowing is strong low-frequency noise: average the lowest bins */
+        var sum = 0, n = 42;
+        for (var i = 2; i < n; i++) sum += data[i];
+        var level = sum / (n - 2); /* 0..255 */
+        var intensity = Math.max(0, Math.min(1, (level - 42) / 85));
+        setFlameBend(intensity);
+        $("blow-fill").style.width = (intensity * 100).toFixed(0) + "%";
+        if (level > 58) {
+          mic.energy += dt;
+          if (mic.energy > 750) { /* ~0.75s of sustained blowing puts one candle out */
+            mic.energy = 0;
+            blowOutCandle(nextLitCandle());
+            if (candlesOut >= 3) return;
+          }
+        } else {
+          mic.energy = Math.max(0, mic.energy - dt * 1.6);
+        }
+        mic.raf = requestAnimationFrame(micLoop);
+      }
+      function stopMic() {
+        if (mic.timeout) { clearTimeout(mic.timeout); mic.timeout = 0; }
+        if (mic.raf) cancelAnimationFrame(mic.raf);
+        mic.active = false; mic.energy = 0;
+        if (mic.stream) { mic.stream.getTracks().forEach(function (t) { t.stop(); }); mic.stream = null; }
+        mic.analyser = null;
+        $("blow-meter").classList.remove("show");
+        $("blow-fill").style.width = "0%";
+        $("btn-stop-mic").classList.add("hidden");
+        if (candlesOut < 3) $("btn-blow").classList.remove("hidden");
+        resetFlames();
+      }
+
+      /* --- Step 4: wish --- */
+      function flyStar(fromEl) {
+        var star = document.createElement("div");
+        star.className = "fly-star";
+        star.innerHTML = '<svg width="44" height="44" viewBox="0 0 72 72"><path d="M36 2 L43 29 L70 36 L43 43 L36 70 L29 43 L2 36 L29 29 Z" fill="#F0C569"/></svg>';
+        var r = fromEl.getBoundingClientRect();
+        star.style.left = (r.left + r.width / 2 - 22) + "px";
+        star.style.top = (r.top - 10) + "px";
+        document.body.appendChild(star);
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce) { setTimeout(function () { star.remove(); }, 400); return; }
+        var start = null;
+        (function anim(ts) {
+          if (!start) start = ts;
+          var p = Math.min(1, (ts - start) / 1600);
+          star.style.transform = "translateY(" + (-p * (window.innerHeight * 0.75)) + "px) scale(" + (1 - p * 0.55) + ") rotate(" + (p * 40) + "deg)";
+          star.style.opacity = String(1 - p * 0.9);
+          if (p < 1) requestAnimationFrame(anim); else star.remove();
+        })(performance.now());
+      }
+      function afterWish() {
+        completeStep("step-wish");
+        if (lanternPhotos.length) { unlockStep("step-lanterns", true); }
+        else { completeStep("step-lanterns"); unlockStep("step-letter", true); }
+      }
+      function submitWish() {
+        var text = $("wish-input").value.trim();
+        var st = $("wish-status");
+        if (!text) { setStatus(st, "err", "ဆုလေး တစ်ခု ရေးပေးပါ။ မရေးချင်ရင် “ကျော်သွားမယ်” ကို နှိပ်ပါ။"); return; }
+        var btn = $("btn-wish"); btn.disabled = true; btn.textContent = "ပို့နေပါတယ်…";
+        flyStar(btn);
+        function finish(ok) {
+          btn.disabled = false; btn.textContent = "ဆုတောင်းပြီး ကြယ်လေးတင်မယ်";
+          if (ok) { clearStatus(st); $("wish-input").disabled = true; btn.classList.add("hidden"); $("btn-wish-skip").classList.add("hidden"); }
+          setTimeout(afterWish, ok ? 1400 : 300);
+        }
+        if (previewMode || !currentGiftId) {
+          setStatus(st, "info", "အကြိုကြည့်နေတာမို့ ဆုကို တကယ် မပို့ဘူး။ တကယ့် link မှာဆိုရင် ဆုက ပို့တဲ့သူဆီ ရောက်သွားမယ်။");
+          finish(true);
+          return;
+        }
+        insertReply(currentGiftId, "wish", text).then(function () {
+          setStatus(st, "ok", "ဆု ရောက်သွားပြီ။ ကြယ်လေးလည်း တက်သွားပြီ — ဆက်သွားရအောင်။");
+          finish(true);
+        }).catch(function (e) {
+          console.error(e);
+          setStatus(st, "err", "ဆုကို ပို့လို့ မရဘူး — အင်တာနက် (ဒါမှမဟုတ် VPN) ပြဿနာ ဖြစ်နိုင်တယ်။ စာက ဒီမှာပဲ ရှိသေးတယ်၊ ပြန်နှိပ်ပြီး ထပ်ပို့ကြည့်ပါ။ မပို့ချင်တော့ရင် ကျော်သွားလို့လည်း ရတယ်။");
+          finish(false);
+        });
+      }
+
+      /* --- Step 5: lantern path --- */
+      function showLantern(i) {
+        lanternIdx = Math.max(0, Math.min(i, lanternPhotos.length - 1));
+        var p = lanternPhotos[lanternIdx];
+        var img = $("lantern-img");
+        img.src = p.url;
+        var cap = $("lantern-cap-text");
+        if (p.caption) { cap.textContent = p.caption; cap.classList.remove("no-cap"); }
+        else { cap.textContent = "ဒီပုံအတွက် စာ မရေးထားဘူး။"; cap.classList.add("no-cap"); }
+        $("lantern-count").textContent = "ပုံ " + myNum(lanternIdx + 1) + " / " + myNum(lanternPhotos.length);
+        $("btn-lantern-prev").disabled = lanternIdx === 0;
+        $("btn-lantern-next").textContent = lanternIdx === lanternPhotos.length - 1 ? "စာဆီ သွားမယ်" : "ရှေ့သို့";
+      }
+      function lanternNext() {
+        if (lanternIdx < lanternPhotos.length - 1) { showLantern(lanternIdx + 1); }
+        else { completeStep("step-lanterns"); unlockStep("step-letter", true); }
+      }
+
+      /* --- Step 6 + 7: letter & finale --- */
+      function buildWishCards(container, wishes) {
+        container.innerHTML = "";
+        (wishes || []).forEach(function (w) {
+          var card = document.createElement("div"); card.className = "wish-card";
+          var p = document.createElement("p"); p.className = "w-text"; p.textContent = w.text || "";
+          card.appendChild(p);
+          if (w.from) { var f = document.createElement("p"); f.className = "w-from"; f.textContent = "— " + w.from; card.appendChild(f); }
+          container.appendChild(card);
+        });
+      }
+      function openSeal() {
+        if ($("seal-cover").classList.contains("broken")) return;
+        $("seal-cover").classList.add("broken");
+        $("letter-next-row").classList.remove("hidden");
+        completeStep("step-letter");
+      }
+      function buildTree() {
+        var g = $("tree-lights"); g.innerHTML = "";
+        var pts = [[150,84],[128,108],[172,108],[112,140],[150,136],[188,140],[96,176],[132,172],[168,172],[204,176],[82,214],[120,210],[158,214],[196,210],[228,214],[104,246],[150,242],[196,246]];
+        pts.forEach(function (pt) {
+          var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("cx", pt[0]); c.setAttribute("cy", pt[1]); c.setAttribute("r", 6); c.setAttribute("class", "tl");
+          g.appendChild(c);
+        });
+        $("tree-star").classList.remove("lit");
+        g.querySelectorAll(".tl").forEach(function (c) { c.classList.remove("lit"); });
+      }
+      function lightTree() {
+        var lights = $("tree-lights").querySelectorAll(".tl");
+        lights.forEach(function (c, i) { setTimeout(function () { c.classList.add("lit"); }, 160 * i + 200); });
+        setTimeout(function () { $("tree-star").classList.add("lit"); }, 160 * lights.length + 350);
+      }
+      function startCountdown(iso) {
+        var zone = $("count-zone"); zone.innerHTML = "";
+        var target = new Date((iso || BDAY_TARGET) + "T00:00:00+06:30").getTime();
+        if (isNaN(target)) target = new Date(BDAY_TARGET + "T00:00:00+06:30").getTime();
+        var wrapEl = document.createElement("div"); wrapEl.className = "count";
+        var cells = [];
+        ["ရက်", "နာရီ", "မိနစ်", "စက္ကန့်"].forEach(function (l) {
+          var c = document.createElement("div"); c.className = "cell";
+          var n = document.createElement("div"); n.className = "num"; n.textContent = "0";
+          var lab = document.createElement("div"); lab.className = "lab"; lab.textContent = l;
+          c.appendChild(n); c.appendChild(lab); wrapEl.appendChild(c); cells.push(n);
+        });
+        zone.appendChild(wrapEl);
+        function tick() {
+          var diff = target - Date.now();
+          if (diff <= 0) {
+            if (countTimer) clearInterval(countTimer);
+            zone.innerHTML = "";
+            var done = document.createElement("div"); done.className = "count-done";
+            done.textContent = "ဒီနေ့ မွေးနေ့ပဲ — ပျော်ရွှင်ဖွယ် မွေးနေ့ ဖြစ်ပါစေ";
+            zone.appendChild(done);
+            return;
+          }
+          cells[0].textContent = Math.floor(diff / 86400000);
+          cells[1].textContent = Math.floor(diff / 3600000) % 24;
+          cells[2].textContent = Math.floor(diff / 60000) % 60;
+          cells[3].textContent = Math.floor(diff / 1000) % 60;
+        }
+        tick();
+        if (countTimer) clearInterval(countTimer);
+        countTimer = setInterval(tick, 1000);
+      }
+      function goFinale() {
+        unlockStep("step-finale", true);
+        buildWishCards($("finale-wishes"), viewData ? viewData.wishes : []);
+        if ($("finale-wishes").children.length) {
+          var h = document.createElement("div");
+          h.innerHTML = "<h3 style='font-family:\"DM Serif Display\",\"Noto Serif Myanmar\",serif;margin:26px 0 0'>သူငယ်ချင်းတွေရဲ့ ဆုတောင်းတွေ</h3>";
+          $("finale-wishes").insertBefore(h, $("finale-wishes").firstChild);
+        }
+        setTimeout(lightTree, 500);
+        startCountdown(viewData ? viewData.birthday_date : BDAY_TARGET);
+        setTimeout(function () { unlockStep("step-reply", false); }, 1800);
+      }
+
+      /* --- Step 8: reply --- */
+      function submitReply() {
+        var text = $("reply-input").value.trim();
+        var st = $("reply-status");
+        if (!text) { setStatus(st, "err", "စကားလေး တစ်ခွန်းလောက် ရေးပေးပါ။"); return; }
+        var btn = $("btn-reply"); btn.disabled = true; btn.textContent = "ပို့နေပါတယ်…";
+        function done() { btn.disabled = false; btn.textContent = "ပြန်စာ ပို့ရန်"; }
+        if (previewMode || !currentGiftId) {
+          setStatus(st, "info", "အကြိုကြည့်နေတာမို့ ပြန်စာကို တကယ် မပို့ဘူး။ တကယ့် link မှာဆိုရင် ပို့တဲ့သူဆီ တန်းရောက်မယ်။");
+          done(); return;
+        }
+        insertReply(currentGiftId, "reply", text).then(function () {
+          setStatus(st, "ok", "ပြန်စာ ရောက်သွားပြီ။ ကျေးဇူးပဲ — ဒီည ဒီမှာတင် ပြီးပါပြီ။");
+          $("reply-input").disabled = true; btn.classList.add("hidden");
+          completeStep("step-reply");
+          done();
+        }).catch(function (e) {
+          console.error(e);
+          setStatus(st, "err", "ပြန်စာ ပို့လို့ မရဘူး — အင်တာနက် (ဒါမှမဟုတ် VPN) ကို စစ်ပြီး ပြန်နှိပ်ကြည့်ပါ။ ရေးထားတဲ့ စာ မပျောက်ဘူး။");
+          done();
+        });
+      }
+
+      /* --- render + load --- */
+      function renderView(data, isPreview) {
+        viewData = data;
+        previewMode = !!isPreview;
+        stopMic();
+        if (hold.raf) { cancelAnimationFrame(hold.raf); hold.raf = 0; }
+        hold.progress = 0; hold.done = false; hold.holding = false; hold.last = 0;
+        var hp = $("hold-pct"); if (hp) hp.textContent = "";
+        if (starHunt.hintTimer) { clearTimeout(starHunt.hintTimer); starHunt.hintTimer = 0; }
+        $("hold-fill").style.width = "0%";
+        $("wrap-cover").style.display = "";
+        $("wrap-cover").style.opacity = "";
+        $("wrap-cover").style.transform = "";
+        var lid = $("unwrap-lid");
+        lid.style.transition = "none"; lid.style.transform = "";
+        $("hold-note").textContent = "ဘား ပြည့်ရင် ထုပ်ပိုး ပွင့်မယ်";
+        $("v-for").textContent = data.recipient_name ? data.recipient_name + " အတွက်" : "မင်းအတွက်";
+        $("finale-name").textContent = data.recipient_name || "";
+        $("finale-date").textContent = fmtDate(data.birthday_date || BDAY_TARGET);
+        $("letter-for").textContent = data.recipient_name ? data.recipient_name + " ထံသို့" : "";
+        $("letter-text").textContent = data.letter || "";
+        $("seal-cover").classList.remove("broken");
+        $("letter-next-row").classList.add("hidden");
+        $("wish-input").value = ""; $("wish-input").disabled = false;
+        $("btn-wish").classList.remove("hidden"); $("btn-wish-skip").classList.remove("hidden");
+        clearStatus($("wish-status"));
+        $("reply-input").value = ""; $("reply-input").disabled = false;
+        $("btn-reply").classList.remove("hidden");
+        clearStatus($("reply-status"));
+        buildWishCards($("wishes-before-letter"), []);
+        buildTrail();
+        buildStarfield();
+        buildCandles();
+        buildTree();
+        lanternPhotos = normalizePhotos(data.photos);
+        if (lanternPhotos.length) showLantern(0);
+        /* letter step content: if no letter text, show wishes there instead */
+        if (!data.letter && data.wishes && data.wishes.length) {
+          buildWishCards($("wishes-before-letter"), data.wishes);
+          $("letter-text").textContent = "စာသက်သက် မရေးထားဘူး — အပေါ်က ဆုတောင်းတွေပဲ ဖတ်ပါ။";
+        }
+        ["step-unwrap","step-cake","step-wish","step-lanterns","step-letter","step-finale","step-reply"].forEach(function (id) { $(id).classList.add("hidden"); });
+        $("step-star").classList.remove("hidden");
+        $("music-fab").classList.add("hidden");
+        if (countTimer) { clearInterval(countTimer); countTimer = null; }
+        $("preview-bar").classList.toggle("hidden", !isPreview);
+        $("view-loading").classList.add("hidden");
+        $("view-error").classList.add("hidden");
+        $("view-content").classList.remove("hidden");
+        window.scrollTo(0, 0);
+      }
+      function loadGift(id) {
+        currentGiftId = id;
+        $("view-loading").classList.remove("hidden");
+        $("view-error").classList.add("hidden");
+        $("view-content").classList.add("hidden");
+        fetchGift(id).then(function (g) {
+          if (!g) {
+            $("view-loading").classList.add("hidden");
+            $("view-error-text").textContent = "ဒီ link ထဲက လက်ဆောင်ကို ရှာမတွေ့ဘူး။ Link မှန်/မမှန် ပြန်စစ်ကြည့်ပါ — copy ယူတုန်း စာလုံး ကျန်ခဲ့တာ ဖြစ်နိုင်တယ်။";
+            $("view-error").classList.remove("hidden");
+            return;
+          }
+          renderView({
+            recipient_name: g.recipient_name || "",
+            birthday_date: g.birthday_date || BDAY_TARGET,
+            letter: g.letter || "",
+            wishes: Array.isArray(g.wishes) ? g.wishes : [],
+            photos: g.photos || [],
+            music: g.music || "birthday"
+          }, false);
+        }).catch(function (e) {
+          console.error(e);
+          $("view-loading").classList.add("hidden");
+          $("view-error-text").textContent = "အင်တာနက် ချိတ်ဆက်မှု ပြဿနာ ဖြစ်နိုင်ပါတယ်။ VPN ဖွင့်ဖို့ လိုရင် ဖွင့်ပြီး “ပြန်ကြိုးစားရန်” ကို နှိပ်ပါ။";
+          $("view-error").classList.remove("hidden");
+        });
+      }
+
+      /* ---------------- Wiring ---------------- */
+      function init() {
+        var giftId = new URLSearchParams(location.search).get("gift");
+        if (giftId) {
+          $("view").classList.remove("hidden");
+          loadGift(giftId);
+        } else {
+          $("editor").classList.remove("hidden");
+          renderStations();
+          addWishRow("", "");
+          renderThumbs();
+          renderMusicOptions();
+        }
+        onPlayChange = function (key) {
+          var fab = $("music-fab");
+          fab.classList.toggle("playing", !!key);
+          $("fab-icon-on").classList.toggle("hidden", !key);
+          $("fab-icon-off").classList.toggle("hidden", !!key);
+          document.querySelectorAll("[data-play]").forEach(function (b) {
+            b.textContent = playingKey === b.getAttribute("data-play") ? "ရပ်ရန်" : "နားထောင်ရန်";
+          });
+        };
+        /* editor */
+        $("drop").addEventListener("click", function () { $("f-files").click(); });
+        $("drop").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("f-files").click(); } });
+        $("f-files").addEventListener("change", function () { handleFiles(this.files); });
+        $("btn-add-wish").addEventListener("click", function () { addWishRow("", ""); });
+        $("btn-generate").addEventListener("click", generateLink);
+        $("btn-load-replies").addEventListener("click", loadReplies);
+        $("btn-copy").addEventListener("click", function () {
+          var inp = $("share-link"); inp.select();
+          function done() { $("btn-copy").textContent = "Copy ရပါပြီ"; setTimeout(function () { $("btn-copy").textContent = "Copy ယူရန်"; }, 2000); }
+          if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(inp.value).then(done).catch(function () { try { document.execCommand("copy"); } catch (e) {} done(); }); }
+          else { try { document.execCommand("copy"); } catch (e) {} done(); }
+        });
+        $("btn-preview").addEventListener("click", function () {
+          var data = collectData(null);
+          if (!data.recipient_name) { setStatus($("status"), "err", "အကြိုကြည့်ဖို့ မွေးနေ့ရှင် နာမည် ထည့်ပေးပါ။"); $("f-name").focus(); return; }
+          clearStatus($("status")); stopMusic();
+          currentGiftId = null;
+          $("editor").classList.add("hidden");
+          $("view").classList.remove("hidden");
+          renderView(data, true);
+        });
+        $("btn-exit-preview").addEventListener("click", function () {
+          stopMusic(); stopMic();
+          if (countTimer) { clearInterval(countTimer); countTimer = null; }
+          $("view").classList.add("hidden");
+          $("editor").classList.remove("hidden");
+          window.scrollTo(0, 0);
+        });
+        $("btn-retry").addEventListener("click", function () { if (giftId) loadGift(giftId); });
+        /* journey */
+        $("big-star").addEventListener("click", onBigStar);
+        var cover = $("wrap-cover");
+        cover.addEventListener("pointerdown", function (e) {
+          try { cover.setPointerCapture(e.pointerId); } catch (err) {}
+          holdStart(e);
+        });
+        cover.addEventListener("pointerup", holdEnd);
+        cover.addEventListener("pointercancel", holdEnd);
+        cover.addEventListener("lostpointercapture", holdEnd);
+        cover.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+        /* fallbacks for webviews without Pointer Events */
+        cover.addEventListener("touchstart", function (e) { if (!window.PointerEvent) holdStart(e); }, { passive: false });
+        cover.addEventListener("touchend", function () { if (!window.PointerEvent) holdEnd(); });
+        cover.addEventListener("touchcancel", function () { if (!window.PointerEvent) holdEnd(); });
+        cover.addEventListener("mousedown", function (e) { if (!window.PointerEvent) holdStart(e); });
+        cover.addEventListener("mouseup", function () { if (!window.PointerEvent) holdEnd(); });
+        cover.addEventListener("mouseleave", function () { if (!window.PointerEvent) holdEnd(); });
+        window.addEventListener("blur", holdEnd);
+        cover.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !e.repeat) holdStart(e); });
+        cover.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "Enter") holdEnd(); });
+        $("btn-blow").addEventListener("click", startMic);
+        $("btn-stop-mic").addEventListener("click", function () { stopMic(); $("cake-msg").textContent = "ရပ်လိုက်ပြီ။ မှုတ်ချင်ရင် “မှုတ်မယ်” ပြန်နှိပ်ပါ။"; });
+        $("btn-relight").addEventListener("click", buildCandles);
+        $("btn-wish").addEventListener("click", submitWish);
+        $("btn-wish-skip").addEventListener("click", function () { clearStatus($("wish-status")); afterWish(); });
+        $("btn-lantern-prev").addEventListener("click", function () { if (lanternIdx > 0) showLantern(lanternIdx - 1); });
+        $("btn-lantern-next").addEventListener("click", lanternNext);
+        $("seal-btn").addEventListener("click", openSeal);
+        $("btn-to-finale").addEventListener("click", goFinale);
+        $("btn-reply").addEventListener("click", submitReply);
+        $("music-fab").addEventListener("click", function () {
+          if (playingKey) { stopMusic(); } else if (viewData && viewData.music) { playMusic(viewData.music, true); }
+        });
+      }
+      document.addEventListener("DOMContentLoaded", init);
+    </script>
+  </body>
+</html>
