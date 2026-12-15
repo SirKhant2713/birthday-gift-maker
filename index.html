@@ -891,22 +891,23 @@
         return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       }
       function decGift(str) {
-        str = str.replace(/-/g, "+").replace(/_/g, "/");
+        try { str = decodeURIComponent(str); } catch (e) {}
+        str = str.replace(/\s/g, "+").replace(/-/g, "+").replace(/_/g, "/");
         while (str.length % 4) str += "=";
         var bin = atob(str); var bytes = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         return JSON.parse(new TextDecoder().decode(bytes));
       }
-      function smallPhoto(blob) {
+      function smallPhoto(blob, maxPx, quality) {
         return new Promise(function(resolve){
           var url = URL.createObjectURL(blob); var img = new Image();
           img.onload = function(){
-            var max = 420, scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+            var max = maxPx || 420, scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
             var c = document.createElement("canvas");
             c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
             c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
             URL.revokeObjectURL(url);
-            resolve(c.toDataURL("image/jpeg", 0.55));
+            resolve(c.toDataURL("image/jpeg", quality || 0.55));
           };
           img.onerror = function(){ URL.revokeObjectURL(url); resolve(""); };
           img.src = url;
@@ -1198,25 +1199,16 @@
         warnNoPhoto = false;
         var btn = $("btn-generate");
         btn.disabled = true; btn.textContent = "လုပ်နေပါတယ်…";
-        var folder = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-        var uploaded = [];
-        var chain = Promise.resolve();
-        photos.forEach(function (p, i) {
-          chain = chain.then(function () {
-            setStatus($("status"), "info", "ဓာတ်ပုံတွေ တင်နေပါတယ်… (" + myNum(i + 1) + "/" + myNum(photos.length) + ")");
-            return uploadPhoto(p.blob, folder + "/" + (i + 1) + ".jpg").then(function (u) {
-              uploaded.push({ url: u, caption: p.caption || "" });
-            });
-          });
-        });
-        chain.then(function () {
-          setStatus($("status"), "info", "လက်ဆောင်ကို သိမ်းနေပါတယ်…");
+        setStatus($("status"), "info", "လက်ဆောင်ကို သိမ်းနေပါတယ်…");
+        var chain = Promise.all(photos.map(function (p) {
+          return smallPhoto(p.blob, 720, 0.72).then(function (u) { return { url: u, caption: p.caption || "" }; });
+        })).then(function (small) {
           return insertGift({
             recipient_name: data.recipient_name,
             birthday_date: data.birthday_date,
             letter: data.letter,
             wishes: data.wishes,
-            photos: uploaded,
+            photos: small.filter(function (x) { return x.url; }),
             music: data.music
           });
         }).then(function (rows) {
@@ -1243,7 +1235,7 @@
         }).catch(function (e) {
           console.error(e);
           setStatus($("status"), "info", "Server မရလို့ link ကို တိုက်ရိုက် ထုတ်ပေးနေပါတယ်…");
-          var jobs = photos.map(function(p){ return smallPhoto(p.blob).then(function(u){ return { url: u, caption: p.caption || "" }; }); });
+          var jobs = photos.map(function(p){ return smallPhoto(p.blob, 320, 0.45).then(function(u){ return { url: u, caption: p.caption || "" }; }); });
           return Promise.all(jobs).then(function(small){
             var payload = { recipient_name: data.recipient_name, birthday_date: data.birthday_date, letter: data.letter, wishes: data.wishes, photos: small.filter(function(x){ return x.url; }), music: data.music };
             var base = location.href.split("?")[0].split("#")[0];
@@ -2110,7 +2102,7 @@
       /* ---------------- Wiring ---------------- */
       function init() {
         var giftId = new URLSearchParams(location.search).get("gift");
-        var hashGift = (location.hash.match(/#g=([A-Za-z0-9_-]+)/) || [])[1];
+        var hashGift = (location.hash.match(/#g=([A-Za-z0-9_+\/=%-]+)/) || [])[1];
         if (!giftId && hashGift) {
           $("view").classList.remove("hidden"); startSnow();
           try {
