@@ -879,6 +879,51 @@
       var SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpbXpsaXNicGJ1ZGV6bWhkYXJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzOTUzNzksImV4cCI6MjExMTk3MTM3OX0.ehfXkvxAG_hpEkzhX2CWxsYuOxmdN5i3__6Z-uLoc5I";
       var sbHeaders = { "apikey": SB_ANON, "Authorization": "Bearer " + SB_ANON };
       var BDAY_TARGET = "2026-12-15";
+      function fetchTimeout(url, opts, ms) {
+        if (typeof AbortController === "undefined") return fetch(url, opts);
+        var c = new AbortController(); var t = setTimeout(function(){ c.abort(); }, ms || 15000);
+        opts = Object.assign({}, opts || {}, { signal: c.signal });
+        return fetch(url, opts).then(function(r){ clearTimeout(t); return r; }, function(e){ clearTimeout(t); throw e; });
+      }
+      function encGift(data) {
+        var bytes = new TextEncoder().encode(JSON.stringify(data));
+        var bin = ""; bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+      function decGift(str) {
+        str = str.replace(/-/g, "+").replace(/_/g, "/");
+        while (str.length % 4) str += "=";
+        var bin = atob(str); var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      }
+      function smallPhoto(blob) {
+        return new Promise(function(resolve){
+          var url = URL.createObjectURL(blob); var img = new Image();
+          img.onload = function(){
+            var max = 420, scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+            var c = document.createElement("canvas");
+            c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            resolve(c.toDataURL("image/jpeg", 0.55));
+          };
+          img.onerror = function(){ URL.revokeObjectURL(url); resolve(""); };
+          img.src = url;
+        });
+      }
+      function showLink(link, warnMsg) {
+        $("share-link").value = link; $("btn-open-link").href = link;
+        var qb = $("qr-box"); qb.innerHTML = "";
+        try {
+          if (typeof QRCode !== "undefined" && link.length < 1200) {
+            new QRCode(qb, { text: link, width: 168, height: 168, colorDark: "#2C2015", colorLight: "#F8F1DE", correctLevel: QRCode.CorrectLevel.M });
+          } else { qb.innerHTML = "<p style='color:#33261A;font-size:.85rem;line-height:1.5;margin:0'>QR ထုတ်လို့ မရဘူး — link ကိုပဲ copy ယူပြီး ပို့ပါ။</p>"; }
+        } catch (e) { qb.innerHTML = "<p style='color:#33261A;font-size:.85rem;line-height:1.5;margin:0'>QR ထုတ်လို့ မရဘူး — link ကိုပဲ copy ယူပြီး ပို့ပါ။</p>"; }
+        $("link-box").classList.add("show");
+        setStatus($("status"), warnMsg ? "warn" : "ok", warnMsg || "ရပါပြီ။ အောက်က link ကို copy ယူပြီး မွေးနေ့ရှင်ဆီ ပို့ပေးပါ။");
+        $("link-box").scrollIntoView({ behavior: "smooth", block: "center" });
+      }
 
       function $(id) { return document.getElementById(id); }
       function myNum(n) { return String(n).replace(/[0-9]/g, function (c) { return "၀၁၂၃၄၅၆၇၈၉"[+c]; }); }
@@ -1090,22 +1135,22 @@
 
       /* ---------------- Supabase calls ---------------- */
       function uploadPhoto(blob, path) {
-        return fetch(SB_URL + "/storage/v1/object/gift-photos/" + path, {
+        return fetchTimeout(SB_URL + "/storage/v1/object/gift-photos/" + path, {
           method: "POST",
           headers: Object.assign({}, sbHeaders, { "Content-Type": "image/jpeg", "x-upsert": "false" }),
           body: blob
-        }).then(function (r) {
+        }, 20000).then(function (r) {
           if (!r.ok) return r.text().then(function (t) { throw new Error("storage " + r.status + " " + t); });
           return SB_URL + "/storage/v1/object/public/gift-photos/" + path;
         });
       }
       function insertGift(payload) {
         function attempt(body) {
-          return fetch(SB_URL + "/rest/v1/gifts", {
+          return fetchTimeout(SB_URL + "/rest/v1/gifts", {
             method: "POST",
             headers: Object.assign({}, sbHeaders, { "Content-Type": "application/json", "Prefer": "return=representation" }),
             body: JSON.stringify(body)
-          }).then(function (r) {
+          }, 20000).then(function (r) {
             if (!r.ok) return r.text().then(function (t) { var e = new Error("insert " + r.status); e.body = t; throw e; });
             return r.json();
           });
@@ -1197,7 +1242,17 @@
           $("link-box").scrollIntoView({ behavior: "smooth", block: "center" });
         }).catch(function (e) {
           console.error(e);
-          setStatus($("status"), "err", "Link ထုတ်လို့ မရဘူး။ အင်တာနက် ချိတ်ဆက်မှုကို စစ်ပါ — VPN ဖွင့်ဖို့ လိုရင် ဖွင့်ပြီး ပြန်ကြိုးစားကြည့်ပါ။ ဓာတ်ပုံတွေ တင်ထားပြီးသားဆိုရင် နောက်တစ်ခါ ထပ်နှိပ်ရင် ရနိုင်ပါတယ်။");
+          setStatus($("status"), "info", "Server မရလို့ link ကို တိုက်ရိုက် ထုတ်ပေးနေပါတယ်…");
+          var jobs = photos.map(function(p){ return smallPhoto(p.blob).then(function(u){ return { url: u, caption: p.caption || "" }; }); });
+          return Promise.all(jobs).then(function(small){
+            var payload = { recipient_name: data.recipient_name, birthday_date: data.birthday_date, letter: data.letter, wishes: data.wishes, photos: small.filter(function(x){ return x.url; }), music: data.music };
+            var base = location.href.split("?")[0].split("#")[0];
+            var link = base + "#g=" + encGift(payload);
+            showLink(link, "ရပါပြီ။ Server မရလို့ ဒီ link ထဲမှာ လက်ဆောင်အချက်အလက် တိုက်ရိုက် ထည့်ထားတယ် — link ကို အပြည့်အစုံ copy ယူပြီး ပို့ပါ၊ စာလုံး တစ်လုံးမှ မကျန်ပါစေနဲ့။");
+          }).catch(function(e2){
+            console.error(e2);
+            setStatus($("status"), "err", "Link ထုတ်လို့ မရဘူး။ အင်တာနက် စစ်ပြီး ပြန်ကြိုးစားကြည့်ပါ။");
+          });
         }).then(function () {
           btn.disabled = false;
           btn.innerHTML = "Link ထုတ်ရန်";
@@ -2055,7 +2110,18 @@
       /* ---------------- Wiring ---------------- */
       function init() {
         var giftId = new URLSearchParams(location.search).get("gift");
-        if (giftId) {
+        var hashGift = (location.hash.match(/#g=([A-Za-z0-9_-]+)/) || [])[1];
+        if (!giftId && hashGift) {
+          $("view").classList.remove("hidden"); startSnow();
+          try {
+            var g = decGift(hashGift); currentGiftId = null;
+            renderView({ recipient_name: g.recipient_name || "", birthday_date: g.birthday_date || BDAY_TARGET, letter: g.letter || "", wishes: Array.isArray(g.wishes) ? g.wishes : [], photos: g.photos || [], music: g.music || "birthday" }, false);
+          } catch (e) {
+            $("view-loading").classList.add("hidden");
+            $("view-error-text").textContent = "ဒီ link ကို ဖတ်လို့ မရဘူး။ Link အပြည့်အစုံ copy ရမရ ပြန်စစ်ကြည့်ပါ။";
+            $("view-error").classList.remove("hidden");
+          }
+        } else if (giftId) {
           $("view").classList.remove("hidden");
           startSnow();
           loadGift(giftId);
